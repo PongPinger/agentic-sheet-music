@@ -2,7 +2,7 @@
 
 Usage:
     uv run python linter/flex5_lint.py scores/flex-song-quintet.ly
-    uv run python linter/flex5_lint.py -v --reference scores/flex-song.ly scores/flex-song-quintet.ly
+    uv run python linter/flex5_lint.py -v --flex-safe --reference scores/flex-song.ly scores/flex-song-quintet.ly
 """
 
 from __future__ import annotations
@@ -32,6 +32,24 @@ VOICE_RANGES: dict[str, tuple[str, str]] = {
 EXTENDED_HIGH: dict[str, str] = {
     "Trumpet 1": "G5",  # written A5 for Bb trumpet
     "Trombone": "Bb4",
+}
+
+# True Flex 5 substitution-safe concert-pitch ranges (brass + woodwind + string swap safe)
+FLEX_SAFE_RANGES: dict[str, tuple[str, str]] = {
+    "Trumpet 1": ("Bb3", "F5"),
+    "Trumpet 2": ("G3", "C5"),
+    "Horn": ("C3", "G4"),
+    "Trombone": ("Bb2", "D4"),
+    "Tuba": ("F1", "Bb3"),
+}
+
+# Recognized suspended pitch-class sets (relative to root 0) allowed without a 3rd
+SUS_SETS = {
+    frozenset({0, 2, 7}),
+    frozenset({0, 5, 7}),
+    frozenset({0, 5, 7, 10}),
+    frozenset({0, 2, 5, 7}),
+    frozenset({0, 2, 5, 7, 10}),
 }
 
 # Classic Bb tenor trombone slide-position traps (concert MIDI pitch)
@@ -182,9 +200,19 @@ def match_part_name(name: str, fallback: str) -> str:
     return fallback
 
 
+def is_sus_chord(pcs: set[int]) -> bool:
+    for root_pc in pcs:
+        norm = frozenset((pc - root_pc) % 12 for pc in pcs)
+        if norm in SUS_SETS:
+            return True
+    return False
+
+
 def lint_midi(
     midi_path: Path,
     ref_midi_path: Path | None = None,
+    flex_safe: bool = False,
+    max_tutti: float = 0.75,
 ) -> tuple[list[Issue], dict[str, object]]:
     score = converter.parse(str(midi_path))
     parts = list(score.parts)
@@ -204,8 +232,8 @@ def lint_midi(
 
     measures = build_measure_map(score)
 
-    # Extract per-voice note events: (start, end, duration, pitch)
-    voice_events: dict[str, list[tuple[float, float, float, pitch.Pitch]]] = {}
+    # Extract per-voice note events: (start, end, duration, pitch, velocity)
+    voice_events: dict[str, list[tuple[float, float, float, pitch.Pitch, int]]] = {}
     all_boundaries: set[float] = set()
 
     for voice_name in PART_ORDER:
@@ -215,6 +243,9 @@ def lint_midi(
         hi_midi = pitch.Pitch(hi_str).midi
         ext_hi_str = EXTENDED_HIGH.get(voice_name)
         ext_hi_midi = pitch.Pitch(ext_hi_str).midi if ext_hi_str else hi_midi
+        flex_lo_str, flex_hi_str = FLEX_SAFE_RANGES[voice_name]
+        flex_lo_midi = pitch.Pitch(flex_lo_str).midi
+        flex_hi_midi = pitch.Pitch(flex_hi_str).midi
 
         notes_list = [n for n in part.flatten().notes if isinstance(n, note.Note)]
         if not notes_list:
@@ -222,12 +253,13 @@ def lint_midi(
             voice_events[voice_name] = []
             continue
 
-        events: list[tuple[float, float, float, pitch.Pitch]] = []
+        events: list[tuple[float, float, float, pitch.Pitch, int]] = []
         for n in notes_list:
             start = round(float(n.offset), 4)
             dur = round(float(n.quarterLength), 4)
             end = round(start + dur, 4)
-            events.append((start, end, dur, n.pitch))
+            vel = int(n.volume.velocity) if n.volume and n.volume.velocity is not None else 90
+            events.append((start, end, dur, n.pitch, vel))
             all_boundaries.add(start)
             all_boundaries.add(end)
 
@@ -250,6 +282,15 @@ def lint_midi(
                         f"{n.pitch.nameWithOctave} above community {voice_name} ceiling {hi_str} (within extended ceiling {ext_hi_str})",
                     )
                 )
+            elif flex_safe and (n.pitch.midi < flex_lo_midi or n.pitch.midi > flex_hi_midi):
+                issues.append(
+                    Issue(
+                        "WARN",
+                        "flex-safe-range",
+                        f"{voice_name} {format_loc(start, measures)}",
+                        f"{n.pitch.nameWithOctave} outside Flex-5 swap-safe range ({flex_lo_str}-{flex_hi_str})",
+                    )
+                )
 
         voice_events[voice_name] = events
 
@@ -258,7 +299,7 @@ def lint_midi(
         run_end = events[0][1]
         max_run = run_end - run_start
         max_run_start = run_start
-        for start, end, _dur, _p in events[1:]:
+        for start, end, _dur, _p, _v in events[1:]:
             if start - run_end < 0.5:
                 run_end = max(run_end, end)
             else:
@@ -287,7 +328,7 @@ def lint_midi(
             hi_run = 0.0
             hi_start = 0.0
             prev_end = -999.0
-            for start, end, dur, p in events:
+            for start, end, dur, p, _v in events:
                 if p.midi > high_thresh:
                     if start - prev_end < 0.5:
                         hi_run += dur
@@ -308,8 +349,95 @@ def lint_midi(
                 else:
                     hi_run = 0.0
 
+        # Tier 2: Tuba low-register agility check (fast runs <= 8th below C2)
+        if voice_name == "Tuba":
+            c2_midi = pitch.Pitch("C2").midi
+            low_fast_count = 0
+            low_fast_start = 0.0
+            prev_end = -999.0
+            for start, end, dur, p, _v in events:
+                if p.midi < c2_midi and dur <= 0.5:
+                    if start - prev_end <= 0.1:
+                        low_fast_count += 1
+                    else:
+                        if low_fast_count >= 3:
+                            issues.append(
+                                Issue(
+                                    "WARN",
+                                    "tuba-muddy-run",
+                                    f"Tuba {format_loc(low_fast_start, measures)}",
+                                    f"Fast low run ({low_fast_count} consecutive <= 8th notes below C2); muddy on large-bore tuba",
+                                )
+                            )
+                        low_fast_count = 1
+                        low_fast_start = start
+                    prev_end = end
+                else:
+                    if low_fast_count >= 3:
+                        issues.append(
+                            Issue(
+                                "WARN",
+                                "tuba-muddy-run",
+                                f"Tuba {format_loc(low_fast_start, measures)}",
+                                f"Fast low run ({low_fast_count} consecutive <= 8th notes below C2); muddy on large-bore tuba",
+                            )
+                        )
+                    low_fast_count = 0
+            if low_fast_count >= 3:
+                issues.append(
+                    Issue(
+                        "WARN",
+                        "tuba-muddy-run",
+                        f"Tuba {format_loc(low_fast_start, measures)}",
+                        f"Fast low run ({low_fast_count} consecutive <= 8th notes below C2); muddy on large-bore tuba",
+                    )
+                )
+
+        # Tier 2 (Flex-safe): Fast 16th-note runs in Parts 4-5 (articulation mismatch across brass/woodwinds)
+        if flex_safe and voice_name in {"Trombone", "Tuba"}:
+            fast16_count = 0
+            fast16_start = 0.0
+            prev_end = -999.0
+            for start, end, dur, _p, _v in events:
+                if dur <= 0.25:
+                    if start - prev_end <= 0.05:
+                        fast16_count += 1
+                    else:
+                        if fast16_count >= 4:
+                            issues.append(
+                                Issue(
+                                    "WARN",
+                                    "flex-safe-articulation",
+                                    f"{voice_name} {format_loc(fast16_start, measures)}",
+                                    f"Rapid 16th-note run ({fast16_count} notes) in {voice_name}; hard to align across Flex-5 substitutions",
+                                )
+                            )
+                        fast16_count = 1
+                        fast16_start = start
+                    prev_end = end
+                else:
+                    if fast16_count >= 4:
+                        issues.append(
+                            Issue(
+                                "WARN",
+                                "flex-safe-articulation",
+                                f"{voice_name} {format_loc(fast16_start, measures)}",
+                                f"Rapid 16th-note run ({fast16_count} notes) in {voice_name}; hard to align across Flex-5 substitutions",
+                            )
+                        )
+                    fast16_count = 0
+            if fast16_count >= 4:
+                issues.append(
+                    Issue(
+                        "WARN",
+                        "flex-safe-articulation",
+                        f"{voice_name} {format_loc(fast16_start, measures)}",
+                        f"Rapid 16th-note run ({fast16_count} notes) in {voice_name}; hard to align across Flex-5 substitutions",
+                    )
+                )
+
         # Tier 2: Melodic lip leaps & Trombone slide jumps
-        for (s1, e1, d1, p1), (s2, _e2, d2, p2) in zip(events, events[1:]):
+        for (s1, e1, d1, p1, _v1), (s2, _e2, d2, p2, _v2) in zip(events, events[1:]):
             gap = s2 - e1
             leap = abs(p2.midi - p1.midi)
             loc = f"{voice_name} {format_loc(s2, measures)}"
@@ -355,6 +483,7 @@ def lint_midi(
     voice_counts: dict[int, float] = {i: 0.0 for i in range(1, 6)}
     chord_timeline: list[tuple[str, str, list[str]]] = []
     last_chord_active: dict[str, pitch.Pitch] | None = None
+    slice_records: list[tuple[float, float, dict[str, tuple[float, float, pitch.Pitch, int]]]] = []
 
     c4_midi = pitch.Pitch("C4").midi
     f3_midi = pitch.Pitch("F3").midi
@@ -368,14 +497,18 @@ def lint_midi(
         mid = start + dur * 0.5
 
         active: dict[str, pitch.Pitch] = {}
+        active_meta: dict[str, tuple[float, float, pitch.Pitch, int]] = {}
         for voice_name in PART_ORDER:
-            for s, e, _d, p in voice_events[voice_name]:
+            for s, e, d, p, vel in voice_events[voice_name]:
                 if s <= mid < e:
                     active[voice_name] = p
+                    active_meta[voice_name] = (s, d, p, vel)
                     break
 
         if not active:
             continue
+
+        slice_records.append((start, end, active_meta))
 
         total_active_beats += dur
         voice_counts[len(active)] = voice_counts.get(len(active), 0.0) + dur
@@ -474,17 +607,68 @@ def lint_midi(
             if not chord_timeline or chord_timeline[-1][2] != voice_str:
                 chord_timeline.append((loc, symbol, voice_str))
 
-    # Tier 3: Texture variety (tutti ratio <= 75%)
+    # Tier 3: Texture variety (tutti ratio <= max_tutti)
     tutti_ratio = (tutti_beats / total_active_beats) if total_active_beats > 0 else 0.0
-    if total_active_beats > 0 and tutti_ratio > 0.75:
+    if total_active_beats > 0 and tutti_ratio > max_tutti:
         issues.append(
             Issue(
                 "WARN",
                 "texture-variety",
                 "Score",
-                f"Tutti (all 5 voices) is {tutti_ratio:.0%} of active music; target <= 75% for contrast",
+                f"Tutti (all 5 voices) is {tutti_ratio:.0%} of active music; target <= {max_tutti:.0%} for contrast",
             )
         )
+
+    # Tier 3: Chord completeness (warn on sustained >= 2-beat chords with >= 4 voices missing a 3rd)
+    comp_pcs: frozenset[int] | None = None
+    comp_start = 0.0
+    comp_end = 0.0
+    comp_pitches: list[pitch.Pitch] = []
+
+    def flush_completeness(pcs: frozenset[int] | None, c_start: float, c_end: float, c_pitches: list[pitch.Pitch]) -> None:
+        if pcs is None:
+            return
+        span = c_end - c_start
+        if span < 2.0 - 1e-4:
+            return
+        if len(pcs) <= 2:
+            issues.append(
+                Issue(
+                    "WARN",
+                    "chord-completeness",
+                    format_loc(c_start, measures),
+                    f"Sustained {span:.1f}-beat chord (>= 4 voices) has only {len(pcs)} pitch class(es) (missing 3rd)",
+                )
+            )
+        elif not is_sus_chord(set(pcs)):
+            ch_c = chord.Chord(c_pitches)
+            root_pc = ch_c.root().pitchClass
+            rel = {(pc - root_pc) % 12 for pc in pcs}
+            if 3 not in rel and 4 not in rel:
+                issues.append(
+                    Issue(
+                        "WARN",
+                        "chord-completeness",
+                        format_loc(c_start, measures),
+                        f"Sustained {span:.1f}-beat chord ({ch_c.pitchedCommonName}) lacks a 3rd",
+                    )
+                )
+
+    for s_start, s_end, meta in slice_records:
+        if len(meta) >= 4:
+            pcs = frozenset(m[2].pitchClass for m in meta.values())
+            if comp_pcs == pcs and abs(s_start - comp_end) <= 1e-3:
+                comp_end = s_end
+            else:
+                flush_completeness(comp_pcs, comp_start, comp_end, comp_pitches)
+                comp_pcs = pcs
+                comp_start = s_start
+                comp_end = s_end
+                comp_pitches = sorted((m[2] for m in meta.values()), key=lambda p: p.midi)
+        else:
+            flush_completeness(comp_pcs, comp_start, comp_end, comp_pitches)
+            comp_pcs = None
+    flush_completeness(comp_pcs, comp_start, comp_end, comp_pitches)
 
     # Tier 1: Final cadence root in Tuba
     if last_chord_active and "Tuba" in last_chord_active:
@@ -517,7 +701,7 @@ def lint_midi(
             r_midi = rn.pitch.midi
             cands: list[tuple[str, int]] = []
             for v_name in PART_ORDER:
-                for s, _e, _d, p in voice_events[v_name]:
+                for s, _e, _d, p, _vel in voice_events[v_name]:
                     if abs(s - r_start) <= 0.05 and abs(p.midi - r_midi) in {0, 12}:
                         cands.append((v_name, abs(p.midi - r_midi)))
                         break
@@ -592,6 +776,73 @@ def lint_midi(
                         )
                     )
 
+        # Tier 3: Solo-under-trumpets balance (melody-buried)
+        for carrier, seg_s, seg_e, cnt in melody_segments:
+            if carrier not in {"Horn", "Trombone"} or cnt < 4:
+                continue
+            buried_beats = 0.0
+            for s_start, s_end, meta in slice_records:
+                if s_end <= seg_s or s_start >= seg_e + 0.25:
+                    continue
+                if carrier in meta and "Trumpet 1" in meta and "Trumpet 2" in meta:
+                    c_pitch, c_vel = meta[carrier][2], meta[carrier][3]
+                    t1_pitch, t1_vel = meta["Trumpet 1"][2], meta["Trumpet 1"][3]
+                    t2_pitch, t2_vel = meta["Trumpet 2"][2], meta["Trumpet 2"][3]
+                    louder = t1_vel >= c_vel or t2_vel >= c_vel
+                    crowded = abs(t1_pitch.midi - c_pitch.midi) <= 5 or abs(t2_pitch.midi - c_pitch.midi) <= 5
+                    if louder or crowded:
+                        buried_beats += s_end - s_start
+            if buried_beats >= 1.0:
+                issues.append(
+                    Issue(
+                        "WARN",
+                        "melody-buried",
+                        f"{carrier} {format_loc(seg_s, measures)}",
+                        f"{carrier} melody covered by both Trumpets ({buried_beats:.1f} beats) at equal/louder dynamic or tight register",
+                    )
+                )
+
+    # Tier 3: Homophonic block-chord fatigue (rhythmic-variety)
+    def active_melody_voice(t: float) -> str:
+        for carrier, seg_s, seg_e, _cnt in melody_segments:
+            if seg_s - 0.05 <= t <= seg_e + 0.5:
+                return carrier
+        return "Trumpet 1"
+
+    block_run = 0.0
+    block_start = 0.0
+    block_reported = False
+    prev_slice_end = -999.0
+    for s_start, s_end, meta in slice_records:
+        mel_v = active_melody_voice(s_start)
+        accomp = {v: m for v, m in meta.items() if v != mel_v}
+        is_block = False
+        if len(accomp) >= 3:
+            starts = [m[0] for m in accomp.values()]
+            durs = [m[1] for m in accomp.values()]
+            if all(d >= 2.0 for d in durs) and (max(starts) - min(starts) <= 0.05):
+                is_block = True
+        if is_block and abs(s_start - prev_slice_end) <= 0.5:
+            block_run += s_end - s_start
+            if block_run > 16.0 and not block_reported:
+                issues.append(
+                    Issue(
+                        "WARN",
+                        "rhythmic-variety",
+                        format_loc(block_start, measures),
+                        f"Accompaniment locked in homophonic half/whole-note blocks for > {block_run / 4.0:.1f} bars",
+                    )
+                )
+                block_reported = True
+        elif is_block:
+            block_run = s_end - s_start
+            block_start = s_start
+            block_reported = False
+        else:
+            block_run = 0.0
+            block_reported = False
+        prev_slice_end = s_end
+
     stats = {
         "total_active_beats": total_active_beats,
         "tutti_ratio": tutti_ratio,
@@ -612,6 +863,17 @@ def main() -> int:
     parser.add_argument("score", help="Path to .ly or .mid score")
     parser.add_argument("-v", "--verbose", action="store_true", help="Print chord timeline")
     parser.add_argument("--reference", help="Optional reference melody .ly or .mid for fidelity check")
+    parser.add_argument(
+        "--flex-safe",
+        action="store_true",
+        help="Enforce stricter Flex-5 cross-instrument substitution ranges and articulation rules",
+    )
+    parser.add_argument(
+        "--max-tutti",
+        type=float,
+        default=0.75,
+        help="Maximum allowed tutti (all 5 voices) ratio before warning (default: 0.75)",
+    )
     args = parser.parse_args()
 
     target = Path(args.score).resolve()
@@ -640,7 +902,12 @@ def main() -> int:
         else:
             ref_midi = ref_path
 
-    lint_issues, stats = lint_midi(midi_path, ref_midi)
+    lint_issues, stats = lint_midi(
+        midi_path,
+        ref_midi,
+        flex_safe=args.flex_safe,
+        max_tutti=args.max_tutti,
+    )
     all_issues.extend(lint_issues)
 
     print(f"=== Flex 5 Brass Quintet Lint: {target.name} ===")
