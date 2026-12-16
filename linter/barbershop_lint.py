@@ -6,13 +6,26 @@ Usage:
 
 from __future__ import annotations
 
-import shutil
-import subprocess
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 
-from music21 import chord, converter, harmony, note, pitch
+from music21 import chord, converter, harmony, pitch
+
+_LINTER_DIR = str(Path(__file__).resolve().parent)
+if _LINTER_DIR not in sys.path:
+    sys.path.insert(0, _LINTER_DIR)
+
+from common import (  # noqa: E402
+    Issue,
+    build_measure_map,
+    build_vertical_slices,
+    check_doubled_leading_tone,
+    check_final_cadence_root,
+    compile_lilypond,
+    detect_key,
+    extract_voice_events,
+    format_loc,
+)
 
 # BHS TTBB concert pitch ranges (MIDI note numbers)
 VOICE_RANGES: dict[str, tuple[str, str]] = {
@@ -33,54 +46,6 @@ DOM7_SETS = {
 }
 
 
-@dataclass
-class Issue:
-    severity: str  # "ERROR" | "WARN"
-    rule: str
-    location: str
-    message: str
-
-
-def find_lilypond() -> str:
-    lp_226 = Path(
-        r"C:\Users\jobst\AppData\Local\Microsoft\WinGet\Packages"
-        r"\LilyPond.LilyPond_Microsoft.Winget.Source_8wekyb3d8bbwe"
-        r"\lilypond-2.26.0\bin\lilypond.exe"
-    )
-    if lp_226.exists():
-        return str(lp_226)
-    found = shutil.which("lilypond")
-    if found:
-        return found
-    raise FileNotFoundError("lilypond executable not found")
-
-
-def compile_lilypond(ly_path: Path, out_dir: Path) -> tuple[Path, list[Issue]]:
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out_prefix = out_dir / ly_path.stem
-    cmd = [find_lilypond(), "-o", str(out_prefix), str(ly_path)]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-
-    issues: list[Issue] = []
-    combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
-    for line in combined.splitlines():
-        lower = line.lower()
-        if "error:" in lower or "fatal error" in lower:
-            issues.append(Issue("ERROR", "lilypond-compile", str(ly_path.name), line.strip()))
-        elif "warning:" in lower:
-            issues.append(Issue("WARN", "lilypond-compile", str(ly_path.name), line.strip()))
-
-    if proc.returncode != 0 and not any(i.severity == "ERROR" for i in issues):
-        issues.append(
-            Issue("ERROR", "lilypond-compile", str(ly_path.name), f"lilypond exited with {proc.returncode}")
-        )
-
-    midi_path = out_prefix.with_suffix(".mid")
-    if not midi_path.exists():
-        midi_path = out_prefix.with_suffix(".midi")
-    return midi_path, issues
-
-
 def is_barbershop_dom7(pitches: list[pitch.Pitch]) -> bool:
     pcs = {p.pitchClass for p in pitches}
     for root_pc in pcs:
@@ -90,15 +55,7 @@ def is_barbershop_dom7(pitches: list[pitch.Pitch]) -> bool:
     return False
 
 
-def format_loc(offset: float, beats_per_measure: float = 4.0) -> str:
-    measure = int(offset // beats_per_measure) + 1
-    beat = (offset % beats_per_measure) + 1.0
-    if beat.is_integer():
-        return f"m.{measure} b.{int(beat)}"
-    return f"m.{measure} b.{beat:.2f}"
-
-
-def lint_midi(midi_path: Path) -> tuple[list[Issue], dict[str, object]]:
+def lint_midi(midi_path: Path, ly_path: Path | None = None) -> tuple[list[Issue], dict[str, object]]:
     score = converter.parse(str(midi_path))
     parts = list(score.parts)
     issues: list[Issue] = []
@@ -109,63 +66,64 @@ def lint_midi(midi_path: Path) -> tuple[list[Issue], dict[str, object]]:
         )
         return issues, {}
 
-    # Map parts by name if present, else fall back to standard order
     part_map: dict[str, object] = {}
     for idx, part in enumerate(parts):
         name = part.partName or PART_ORDER[idx]
         matched = next((p for p in PART_ORDER if p.lower() in name.lower()), PART_ORDER[idx])
         part_map[matched] = part
 
+    measures = build_measure_map(score)
+    tonic_pc, _mode = detect_key(score, ly_path)
+    voice_events, all_boundaries = extract_voice_events(part_map, PART_ORDER)
+    slice_records = build_vertical_slices(voice_events, all_boundaries, PART_ORDER)
+
     # 1. Range, melody span, and melodic leap checks
     for voice_name in PART_ORDER:
-        part = part_map[voice_name]
+        events = voice_events[voice_name]
+        if not events:
+            issues.append(Issue("ERROR", "empty-part", voice_name, "Part has no notes"))
+            continue
+
         lo_str, hi_str = VOICE_RANGES[voice_name]
         lo_midi = pitch.Pitch(lo_str).midi
         hi_midi = pitch.Pitch(hi_str).midi
 
-        notes_list = [n for n in part.flatten().notes if isinstance(n, note.Note)]
-        if not notes_list:
-            issues.append(Issue("ERROR", "empty-part", voice_name, "Part has no notes"))
-            continue
-
-        min_n = min(notes_list, key=lambda n: n.pitch.midi)
-        max_n = max(notes_list, key=lambda n: n.pitch.midi)
-
-        for n in notes_list:
-            loc = f"{voice_name} {format_loc(float(n.offset))}"
-            if n.pitch.midi < lo_midi or n.pitch.midi > hi_midi:
+        for start, _end, _dur, p, _vel in events:
+            loc = f"{voice_name} {format_loc(start, measures)}"
+            if p.midi < lo_midi or p.midi > hi_midi:
                 issues.append(
                     Issue(
                         "ERROR",
                         "voice-range",
                         loc,
-                        f"{n.pitch.nameWithOctave} outside {voice_name} range ({lo_str}-{hi_str})",
+                        f"{p.nameWithOctave} outside {voice_name} range ({lo_str}-{hi_str})",
                     )
                 )
 
         if voice_name == "Lead":
-            span = max_n.pitch.midi - min_n.pitch.midi
+            min_p = min((e[3] for e in events), key=lambda p: p.midi)
+            max_p = max((e[3] for e in events), key=lambda p: p.midi)
+            span = max_p.midi - min_p.midi
             if span > 16:
                 issues.append(
                     Issue(
                         "WARN",
                         "melody-span",
                         "Lead",
-                        f"Melody spans {span} semitones ({min_n.pitch.nameWithOctave}-{max_n.pitch.nameWithOctave}); BHS recommends <= 16 (a 10th)",
+                        f"Melody spans {span} semitones ({min_p.nameWithOctave}-{max_p.nameWithOctave}); BHS recommends <= 16 (a 10th)",
                     )
                 )
 
-        # Melodic leaps
-        for prev_n, curr_n in zip(notes_list, notes_list[1:]):
-            leap = abs(curr_n.pitch.midi - prev_n.pitch.midi)
-            loc = f"{voice_name} {format_loc(float(curr_n.offset))}"
+        for (_s1, _e1, _d1, p1, _v1), (s2, _e2, _d2, p2, _v2) in zip(events, events[1:]):
+            leap = abs(p2.midi - p1.midi)
+            loc = f"{voice_name} {format_loc(s2, measures)}"
             if leap > 12:
                 issues.append(
                     Issue(
                         "WARN",
                         "melodic-leap",
                         loc,
-                        f"Large leap of {leap} semitones ({prev_n.pitch.nameWithOctave} -> {curr_n.pitch.nameWithOctave})",
+                        f"Large leap of {leap} semitones ({p1.nameWithOctave} -> {p2.nameWithOctave})",
                     )
                 )
             elif leap == 6 and voice_name in {"Tenor", "Baritone"}:
@@ -174,52 +132,30 @@ def lint_midi(midi_path: Path) -> tuple[list[Issue], dict[str, object]]:
                         "WARN",
                         "tritone-leap",
                         loc,
-                        f"Tritone leap ({prev_n.pitch.nameWithOctave} -> {curr_n.pitch.nameWithOctave})",
+                        f"Tritone leap ({p1.nameWithOctave} -> {p2.nameWithOctave})",
                     )
                 )
 
-    # 2. Vertical slice analysis (chords, voicing, spacing, clashes)
-    # Build lookup of sounding pitch per voice at each unique note onset
-    onsets: set[float] = set()
-    voice_events: dict[str, list[tuple[float, float, pitch.Pitch]]] = {}
-    for voice_name in PART_ORDER:
-        events: list[tuple[float, float, pitch.Pitch]] = []
-        for n in part_map[voice_name].flatten().notes:
-            if isinstance(n, note.Note):
-                start = round(float(n.offset), 4)
-                end = round(float(n.offset + n.quarterLength), 4)
-                events.append((start, end, n.pitch))
-                onsets.add(start)
-        voice_events[voice_name] = events
+    # 2. Shared checks (final cadence root, doubled leading tone)
+    issues.extend(check_doubled_leading_tone(slice_records, tonic_pc, measures, min_voices=4))
+    issues.extend(check_final_cadence_root(slice_records, "Bass", min_voices=4))
 
-    sorted_onsets = sorted(onsets)
+    # 3. Vertical slice analysis (BHS voicing, close spacing, minor-2nd clashes, dom7 ratio)
     total_chords = 0
     dom7_chords = 0
     bari_crossings = 0
     chord_timeline: list[tuple[str, str, list[str]]] = []
-    last_chord_voices: dict[str, pitch.Pitch] | None = None
 
-    for onset in sorted_onsets:
-        active: dict[str, pitch.Pitch] = {}
-        for voice_name in PART_ORDER:
-            for start, end, p in voice_events[voice_name]:
-                if start <= onset < end:
-                    active[voice_name] = p
-                    break
-
-        if len(active) < 4:
+    for start, _end, meta in slice_records:
+        if len(meta) < 4:
             continue
 
         total_chords += 1
-        last_chord_voices = active
-        loc = format_loc(onset)
+        loc = format_loc(start, measures)
+        active = {v: m[2] for v, m in meta.items()}
 
-        t_p = active["Tenor"]
-        l_p = active["Lead"]
-        br_p = active["Baritone"]
-        bs_p = active["Bass"]
+        t_p, l_p, br_p, bs_p = active["Tenor"], active["Lead"], active["Baritone"], active["Bass"]
 
-        # Voice order checks
         if t_p.midi < l_p.midi:
             issues.append(
                 Issue(
@@ -250,7 +186,6 @@ def lint_midi(midi_path: Path) -> tuple[list[Issue], dict[str, object]]:
         if br_p.midi > l_p.midi:
             bari_crossings += 1
 
-        # Close harmony spacing for upper 3 voices
         upper_midis = [t_p.midi, l_p.midi, br_p.midi]
         upper_span = max(upper_midis) - min(upper_midis)
         if upper_span > 16:
@@ -263,7 +198,6 @@ def lint_midi(midi_path: Path) -> tuple[list[Issue], dict[str, object]]:
                 )
             )
 
-        # Minor-2nd clash check between adjacent sounding pitches
         sorted_pitches = sorted(active.values(), key=lambda p: p.midi)
         for low_p, high_p in zip(sorted_pitches, sorted_pitches[1:]):
             if high_p.midi - low_p.midi == 1:
@@ -276,10 +210,8 @@ def lint_midi(midi_path: Path) -> tuple[list[Issue], dict[str, object]]:
                     )
                 )
 
-        # Chord classification
         ch = chord.Chord(sorted_pitches)
-        is_dom = is_barbershop_dom7(sorted_pitches)
-        if is_dom:
+        if is_barbershop_dom7(sorted_pitches):
             dom7_chords += 1
 
         try:
@@ -290,7 +222,6 @@ def lint_midi(midi_path: Path) -> tuple[list[Issue], dict[str, object]]:
             (loc, symbol, [bs_p.nameWithOctave, br_p.nameWithOctave, l_p.nameWithOctave, t_p.nameWithOctave])
         )
 
-    # 3. Song-level barbershop metrics
     dom7_ratio = (dom7_chords / total_chords) if total_chords else 0.0
     if total_chords > 0 and dom7_ratio < 0.33:
         issues.append(
@@ -301,20 +232,6 @@ def lint_midi(midi_path: Path) -> tuple[list[Issue], dict[str, object]]:
                 f"Dominant 7th/9th ratio is {dom7_ratio:.0%} ({dom7_chords}/{total_chords}); BHS target is >= 33%",
             )
         )
-
-    # 4. Final cadence check: root in bass
-    if last_chord_voices is not None:
-        final_pitches = sorted(last_chord_voices.values(), key=lambda p: p.midi)
-        final_ch = chord.Chord(final_pitches)
-        if final_ch.root().pitchClass != last_chord_voices["Bass"].pitchClass:
-            issues.append(
-                Issue(
-                    "ERROR",
-                    "final-cadence-root",
-                    "Final chord",
-                    f"Bass ({last_chord_voices['Bass'].nameWithOctave}) is not the root ({final_ch.root().name})",
-                )
-            )
 
     stats = {
         "total_chords": total_chords,
@@ -335,8 +252,10 @@ def main() -> int:
 
     target = Path(args[0]).resolve()
     all_issues: list[Issue] = []
+    ly_path: Path | None = None
 
     if target.suffix == ".ly":
+        ly_path = target
         out_dir = target.parent.parent / "build"
         midi_path, compile_issues = compile_lilypond(target, out_dir)
         all_issues.extend(compile_issues)
@@ -347,7 +266,7 @@ def main() -> int:
     else:
         midi_path = target
 
-    lint_issues, stats = lint_midi(midi_path)
+    lint_issues, stats = lint_midi(midi_path, ly_path=ly_path)
     all_issues.extend(lint_issues)
 
     print(f"=== Barbershop Lint: {target.name} ===")
