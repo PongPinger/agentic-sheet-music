@@ -60,7 +60,7 @@ FLEX_SAFE_RANGES: dict[str, tuple[str, str]] = {
     "Trumpet 2": ("G3", "C5"),
     "Horn": ("C3", "G4"),
     "Trombone": ("Bb2", "D4"),
-    "Tuba": ("F1", "Bb3"),
+    "Tuba": ("C2", "Bb3"),
 }
 
 # Classic Bb tenor trombone slide-position traps (concert MIDI pitch)
@@ -226,9 +226,20 @@ def lint_midi(
                 else:
                     hi_run = 0.0
 
-        # Tier 2: Tuba low-register agility check (fast runs <= 8th below C2)
+        # Tier 2: Tuba low-register agility check (fast runs <= 8th below C2) & low tessitura
         if voice_name == "Tuba":
             c2_midi = pitch.Pitch("C2").midi
+            total_tuba_dur = sum(dur for _s, _e, dur, _p, _v in events)
+            low_tuba_dur = sum(dur for _s, _e, dur, p, _v in events if p.midi < c2_midi)
+            if total_tuba_dur > 0 and (low_tuba_dur / total_tuba_dur) > 0.30:
+                issues.append(
+                    Issue(
+                        "WARN",
+                        "tuba-low-tessitura",
+                        "Tuba",
+                        f"{low_tuba_dur / total_tuba_dur:.0%} of Tuba duration sits below C2; keep most bass writing in C2-Bb2 for clean acoustic and MIDI tone",
+                    )
+                )
             low_fast_count, low_fast_start, prev_end = 0, 0.0, -999.0
             for start, end, dur, p, _v in events:
                 if p.midi < c2_midi and dur <= 0.5:
