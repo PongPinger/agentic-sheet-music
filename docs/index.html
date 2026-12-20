@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic Sheet Music - Arrangement Quality Guide</title>
+<style>
+  :root {
+    --bg: #faf9f6;
+    --surface: #ffffff;
+    --surface-soft: #f3f1ec;
+    --ink: #1c1917;
+    --ink-muted: #57534e;
+    --ink-faint: #78716c;
+    --border: #e7e5e4;
+    --border-strong: #d6d3d1;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --green: #15803d;
+    --green-soft: #dcfce7;
+    --green-mid: #22c55e;
+    --teal: #0f766e;
+    --teal-soft: #ccfbf1;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+    --red: #b91c1c;
+    --red-soft: #fee2e2;
+    --purple: #6d28d9;
+    --purple-soft: #ede9fe;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(28, 25, 23, 0.06), 0 1px 2px rgba(28, 25, 23, 0.04);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .header-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-family: Georgia, serif;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+
+  nav a {
+    color: var(--ink-muted);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  nav a:hover { color: var(--ink); }
+
+  .lang-switch {
+    display: inline-flex;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px;
+  }
+
+  .lang-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .lang-btn.active {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 36px 24px 80px;
+  }
+
+  .hero {
+    margin-bottom: 40px;
+  }
+
+  .hero h1 {
+    margin: 0 0 12px;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .hero p {
+    margin: 0 0 20px;
+    max-width: 720px;
+    color: var(--ink-muted);
+    font-size: 17px;
+  }
+
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin-top: 22px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-num {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+
+  section {
+    margin-top: 48px;
+    scroll-margin-top: 76px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+  }
+
+  .section-sub {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 15px;
+    max-width: 720px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .tabs {
+    display: inline-flex;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .swatch {
+    width: 14px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .svg-wrap svg {
+    display: block;
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+  }
+
+  .voicing-card h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+  }
+
+  .voicing-card p {
+    margin: 0 0 14px;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  .gauge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 16px;
+  }
+
+  .gauge-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .gauge-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .gauge-title {
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .gauge-target {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green);
+    background: var(--green-soft);
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .gauge-desc {
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    margin: 0 0 12px;
+  }
+
+  .bar-track {
+    position: relative;
+    height: 12px;
+    background: var(--surface-soft);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .bar-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+
+  .bar-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-top: 5px;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .pill.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+
+  .rule-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 14px;
+  }
+
+  .rule-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rule-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .badge-error { background: var(--red-soft); color: var(--red); }
+  .badge-warn { background: var(--amber-soft); color: var(--amber); }
+  .badge-flex5 { background: var(--accent-soft); color: var(--accent); }
+  .badge-barbershop { background: var(--purple-soft); color: var(--purple); }
+  .badge-shared { background: var(--teal-soft); color: var(--teal); }
+
+  .rule-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+
+  .rule-desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    flex-grow: 1;
+  }
+
+  .rule-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--surface-soft);
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+
+  .rule-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--surface-soft);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--ink-muted);
+  }
+
+  footer {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--ink-faint);
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  footer a { color: var(--ink-muted); }
+
+  @media (max-width: 640px) {
+    .header-inner { padding: 12px 16px; }
+    main { padding: 24px 16px 60px; }
+    .panel { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="brand" href="#">
+      <span class="brand-mark">&#9835;</span>
+      <span>Agentic Sheet Music</span>
+    </a>
+    <nav>
+      <a href="#ranges" data-i18n="nav_ranges">Ranges</a>
+      <a href="#voicing" data-i18n="nav_voicing">Voicing &amp; Spacing</a>
+      <a href="#balance" data-i18n="nav_balance">Balance &amp; Targets</a>
+      <a href="#rules" data-i18n="nav_rules">All Rules</a>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" id="btn-de" onclick="setLang('de')">DE</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1 data-i18n="hero_title">How we check sheet music quality</h1>
+    <p data-i18n="hero_sub">
+      Before an arrangement reaches a rehearsal stand, our automated music-theory checker inspects every single beat. It catches unplayable ranges, muddy low chords, awkward leaps, and unbalanced parts for Flex-5 brass quintets and Barbershop quartets.
+    </p>
+    <div class="summary-strip">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total">36</div>
+        <div class="stat-label" data-i18n="stat_total_lbl">Musical quality checks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--red);" id="stat-errors">9</div>
+        <div class="stat-label" data-i18n="stat_errors_lbl">Hard errors (must fix before playing)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--amber);" id="stat-warns">27</div>
+        <div class="stat-label" data-i18n="stat_warns_lbl">Musical warnings (playability &amp; craft)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--accent);">2</div>
+        <div class="stat-label" data-i18n="stat_ensembles_lbl">Ensembles: Flex-5 Brass &amp; Barbershop TTBB</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: RANGES -->
+  <section id="ranges">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="sec_ranges_title">1. Playable &amp; swap-safe ranges</h2>
+        <p class="section-sub" data-i18n="sec_ranges_sub">
+          Every note is checked in concert pitch. In Flex-5 mode, each part stays inside a narrower green zone so woodwinds, strings, or alternative brass instruments can substitute without hitting impossible notes.
+        </p>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-flex5" onclick="setRangeMode('flex5')" data-i18n="tab_flex5">Flex-5 Brass Quintet</button>
+        <button class="tab-btn" id="tab-barbershop" onclick="setRangeMode('barbershop')" data-i18n="tab_barbershop">Barbershop TTBB</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="svg-wrap" id="range-chart"></div>
+      <div class="legend" id="range-legend"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: VOICING & SPACING -->
+  <section id="voicing">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="sec_voicing_title">2. Voicing, clarity &amp; spacing</h2>
+        <p class="section-sub" data-i18n="sec_voicing_sub">
+          Good chords are not just the right notes, they need room to breathe in the low register and clean stacking in the upper voices.
+        </p>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel voicing-card">
+        <h3 data-i18n="voicing_low_title">Low-register clarity (no mud)</h3>
+        <p data-i18n="voicing_low_desc">
+          Close intervals sound warm in the treble register, but turn muddy and rumble in the bass. The checker enforces standard acoustic limits.
+        </p>
+        <div id="svg-low-intervals"></div>
+      </div>
+
+      <div class="panel voicing-card">
+        <h3 data-i18n="voicing_stack_title">Voice stacking &amp; spacing holes</h3>
+        <p data-i18n="voicing_stack_desc">
+          Keeps the bass at the bottom, prevents voices from colliding or burying the melody, and avoids hollow gaps larger than an octave in the upper voices.
+        </p>
+        <div id="svg-stacking"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: ORCHESTRATION & TARGET GAUGES -->
+  <section id="balance">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="sec_balance_title">3. Arrangement balance &amp; endurance targets</h2>
+        <p class="section-sub" data-i18n="sec_balance_sub">
+          Even if every chord is technically correct, an arrangement still needs contrast, shared melodies, rhythmic life, and time for brass players to breathe.
+        </p>
+      </div>
+    </div>
+
+    <div class="gauge-grid" id="gauge-grid"></div>
+  </section>
+
+  <!-- SECTION 4: FULL RULE EXPLORER -->
+  <section id="rules">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="sec_rules_title">4. All quality checks at a glance</h2>
+        <p class="section-sub" data-i18n="sec_rules_sub">
+          Filter by ensemble or severity. Red badges are hard errors that break playability or tuning; amber badges are musical warnings.
+        </p>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="pill-group" id="ensemble-filters"></div>
+      <div class="pill-group" id="severity-filters"></div>
+    </div>
+
+    <div class="rule-grid" id="rule-grid"></div>
+  </section>
+</main>
+
+<footer>
+  <span data-i18n="footer_left">Agentic Sheet Music: automated LilyPond &amp; music21 quality checks for real musicians.</span>
+  <a href="https://github.com/jodli/agentic-sheet-music" target="_blank" rel="noopener">GitHub Repository</a>
+</footer>
+
+<script>
+let currentLang = (new URLSearchParams(location.search).get("lang") === "de") ? "de" : "en";
+let rangeMode = "flex5";
+let filterEnsemble = "all";
+let filterSeverity = "all";
+
+const UI = {
+  en: {
+    nav_ranges: "Ranges",
+    nav_voicing: "Voicing & Spacing",
+    nav_balance: "Balance & Targets",
+    nav_rules: "All Rules",
+    hero_title: "How we check sheet music quality",
+    hero_sub: "Before an arrangement reaches a rehearsal stand, our automated music-theory checker inspects every single beat. It catches unplayable ranges, muddy low chords, awkward leaps, and unbalanced parts for Flex-5 brass quintets and Barbershop quartets.",
+    stat_total_lbl: "Musical quality checks",
+    stat_errors_lbl: "Hard errors (must fix before playing)",
+    stat_warns_lbl: "Musical warnings (playability & craft)",
+    stat_ensembles_lbl: "Ensembles: Flex-5 Brass & Barbershop TTBB",
+    sec_ranges_title: "1. Playable & swap-safe ranges",
+    sec_ranges_sub: "Every note is checked in concert pitch. In Flex-5 mode, each part stays inside a narrower green zone so woodwinds, strings, or alternative brass instruments can substitute without hitting impossible notes.",
+    tab_flex5: "Flex-5 Brass Quintet",
+    tab_barbershop: "Barbershop TTBB",
+    sec_voicing_title: "2. Voicing, clarity & spacing",
+    sec_voicing_sub: "Good chords are not just the right notes: they need room to breathe in the low register and clean stacking in the upper voices.",
+    voicing_low_title: "Low-register clarity (no mud)",
+    voicing_low_desc: "Close intervals sound warm in the treble register, but turn muddy and rumble in the bass. The checker enforces standard acoustic limits.",
+    voicing_stack_title: "Voice stacking & spacing holes",
+    voicing_stack_desc: "Keeps the bass at the bottom, prevents voices from colliding or burying the melody, and avoids hollow gaps larger than an octave in the upper voices.",
+    sec_balance_title: "3. Arrangement balance & endurance targets",
+    sec_balance_sub: "Even if every chord is technically correct, an arrangement still needs contrast, shared melodies, rhythmic life, and time for brass players to breathe.",
+    sec_rules_title: "4. All quality checks at a glance",
+    sec_rules_sub: "Filter by ensemble or severity. Red badges are hard errors that break playability or tuning; amber badges are musical warnings.",
+    footer_left: "Agentic Sheet Music: automated LilyPond & music21 quality checks for real musicians.",
+    leg_flex: "Flex-5 swap-safe range",
+    leg_comm: "Community brass range",
+    leg_ext: "Advanced high ceiling (warning)",
+    leg_mud: "Low tuba caution zone (< C2)",
+    leg_bhs: "BHS TTBB vocal range",
+    leg_c4: "Middle C (C4)",
+    filt_all: "All ensembles",
+    filt_flex5: "Flex-5 Brass",
+    filt_barbershop: "Barbershop TTBB",
+    filt_shared: "Shared Harmony",
+    sev_all: "All severities",
+    sev_error: "Must fix (Error)",
+    sev_warn: "Advice (Warning)",
+    badge_error: "Must fix",
+    badge_warn: "Advice",
+    badge_flex5: "Flex-5",
+    badge_barbershop: "Barbershop",
+    badge_shared: "Shared",
+    svg_no_2nd: "No 2nds below C4 (Error)",
+    svg_no_3rd: "No 3rds below F3 (Error)",
+    svg_no_4th: "Avoid tight 4th/tritone < C3 (Warn)",
+    svg_clear_zone: "Clear treble zone (close harmony works)",
+    svg_stack_flex: "Flex-5 Brass Order",
+    svg_stack_bhs: "Barbershop TTBB Order",
+    svg_gap_ok: "Adjacent upper gap <= octave (OK)",
+    svg_gap_bad: "Gap > octave = hollow hole (Warn)",
+    svg_bhs_span: "Upper 3 voices <= major 10th",
+    svg_bass_floor: "Bass / Tuba stays lowest (Error)"
+  },
+  de: {
+    nav_ranges: "Tonumfang",
+    nav_voicing: "Satz & Abstände",
+    nav_balance: "Balance & Ziele",
+    nav_rules: "Alle Regeln",
+    hero_title: "Wie wir die Qualität von Arrangements prüfen",
+    hero_sub: "Bevor ein Arrangement auf dem Notenpult landet, prüft unser automatischer Musiktheorie-Check jeden einzelnen Schlag. Er erkennt unspielbare Lagen, matschige tiefe Akkorde, ungemütliche Sprünge und unausgewogene Stimmen für Flex-5-Blechbläserquintette und Barbershop-Quartette.",
+    stat_total_lbl: "Musikalische Qualitätsprüfungen",
+    stat_errors_lbl: "Fehler (müssen vor der Probe behoben werden)",
+    stat_warns_lbl: "Hinweise (Spielbarkeit & Satzkunst)",
+    stat_ensembles_lbl: "Besetzungen: Flex-5 Blech & Barbershop TTBB",
+    sec_ranges_title: "1. Spielbare & tauschbare Tonumfänge",
+    sec_ranges_sub: "Jeder Ton wird klingend geprüft. Im Flex-5-Modus bleibt jede Stimme in der engeren grünen Zone, damit Holzbläser, Streicher oder alternative Blechblasinstrumente problemlos einspringen können.",
+    tab_flex5: "Flex-5 Blechbläserquintett",
+    tab_barbershop: "Barbershop TTBB",
+    sec_voicing_title: "2. Akkordbau, Klarheit & Stimmabstände",
+    sec_voicing_sub: "Gute Akkorde bestehen nicht nur aus den richtigen Tönen: Sie brauchen Luft im Bass und saubere Abstände in den Oberstimmen.",
+    voicing_low_title: "Klarheit in der Tiefe (kein Matsch)",
+    voicing_low_desc: "Enge Intervalle klingen in der Höhe warm, aber im Bass verwaschen und rumpelig. Der Checker erzwingt bewährte akustische Grenzen.",
+    voicing_stack_title: "Stimmenfolge & Löcher im Satz",
+    voicing_stack_desc: "Hält den Bass ganz unten, verhindert Kollisionen oder das Überdecken der Melodie und vermeidet hohle Löcher über eine Oktave in den Oberstimmen.",
+    sec_balance_title: "3. Balance, Kontrast & Ausdauer",
+    sec_balance_sub: "Selbst wenn jeder Akkord theoretisch stimmt, braucht ein Arrangement Kontrast, geteilte Melodien, rhythmische Eigenständigkeit und Atempausen für die Bläser.",
+    sec_rules_title: "4. Alle Prüfregeln im Überblick",
+    sec_rules_sub: "Nach Besetzung oder Schweregrad filtern. Rote Badges sind echte Fehler für Spielbarkeit oder Intonation; gelbe Badges sind musikalische Hinweise.",
+    footer_left: "Agentic Sheet Music: automatische LilyPond- & music21-Qualitätsprüfungen für Musiker.",
+    leg_flex: "Flex-5 tauschbarer Bereich",
+    leg_comm: "Standard-Blasorchester-Bereich",
+    leg_ext: "Hohe Profizone (Hinweis)",
+    leg_mud: "Tiefe Tuba-Vorsichtszone (< C2)",
+    leg_bhs: "BHS TTBB Stimmumfang",
+    leg_c4: "Eingestrichenes C (C4 / c')",
+    filt_all: "Alle Besetzungen",
+    filt_flex5: "Flex-5 Blech",
+    filt_barbershop: "Barbershop TTBB",
+    filt_shared: "Allgemeine Harmonik",
+    sev_all: "Alle Typen",
+    sev_error: "Muss behoben werden",
+    sev_warn: "Hinweis",
+    badge_error: "Fehler",
+    badge_warn: "Hinweis",
+    badge_flex5: "Flex-5",
+    badge_barbershop: "Barbershop",
+    badge_shared: "Gemeinsam",
+    svg_no_2nd: "Keine Sekunden unter C4 (Fehler)",
+    svg_no_3rd: "Keine Terzen unter F3 (Fehler)",
+    svg_no_4th: "Enge Quarte/Tritonus < C3 meiden",
+    svg_clear_zone: "Klare Lage (enge Harmonik klingt sauber)",
+    svg_stack_flex: "Flex-5 Reihenfolge",
+    svg_stack_bhs: "Barbershop TTBB Reihenfolge",
+    svg_gap_ok: "Abstand Oberstimmen <= Oktave (OK)",
+    svg_gap_bad: "Abstand > Oktave = hohles Loch",
+    svg_bhs_span: "Obere 3 Stimmen <= gr. Dezime",
+    svg_bass_floor: "Bass / Tuba bleibt tiefste Stimme (Fehler)"
+  }
+};
+
+// Pitch helpers (concert MIDI numbers: E1=28, C2=36, C3=48, C4=60, G5=79)
+const FLEX_RANGES = [
+  { name: { en: "Trumpet 1", de: "Trompete 1" }, comm: [53, 77], flex: [58, 77], ext: [77, 79], labels: { flex: "Bb3-F5", comm: "F3-F5", ext: "G5" } },
+  { name: { en: "Trumpet 2", de: "Trompete 2" }, comm: [53, 74], flex: [55, 72], ext: null, labels: { flex: "G3-C5", comm: "F3-D5" } },
+  { name: { en: "Horn", de: "Horn" }, comm: [41, 70], flex: [48, 67], ext: null, labels: { flex: "C3-G4", comm: "F2-Bb4" } },
+  { name: { en: "Trombone", de: "Posaune" }, comm: [40, 65], flex: [46, 62], ext: [65, 70], labels: { flex: "Bb2-D4", comm: "E2-F4", ext: "Bb4" } },
+  { name: { en: "Tuba", de: "Tuba" }, comm: [28, 60], flex: [36, 58], mud: [28, 36], ext: null, labels: { flex: "C2-Bb3", comm: "E1-C4" } }
+];
+
+const BHS_RANGES = [
+  { name: { en: "Tenor", de: "Tenor" }, comm: [52, 76], labels: { comm: "E3-E5" } },
+  { name: { en: "Lead", de: "Lead (Melodie)" }, comm: [48, 74], labels: { comm: "C3-D5" } },
+  { name: { en: "Baritone", de: "Bariton" }, comm: [45, 63], labels: { comm: "A2-Eb4" } },
+  { name: { en: "Bass", de: "Bass" }, comm: [41, 63], labels: { comm: "F2-Eb4" } }
+];
+
+const GAUGES = [
+  {
+    title: { en: "Harmonic fullness (Flex-5)", de: "Akkordfülle (Flex-5)" },
+    target: { en: "Target: 60-80%", de: "Ziel: 60-80%" },
+    desc: {
+      en: "Share of playing time with at least 3 distinct chord notes. Below 50% sounds like a thin lead + bass sketch.",
+      de: "Anteil der Spielzeit mit mindestens 3 verschiedenen Akkordtönen. Unter 50% klingt der Satz schnell dünn wie Melodie + Bass."
+    },
+    zones: [
+      { left: 0, width: 50, color: "#fca5a5" },
+      { left: 50, width: 10, color: "#fde68a" },
+      { left: 60, width: 20, color: "#4ade80" },
+      { left: 80, width: 20, color: "#bbf7d0" }
+    ],
+    scale: ["0%", "50% (warn)", "60-80% ideal", "100%"]
+  },
+  {
+    title: { en: "Tutti contrast (Flex-5)", de: "Tutti-Kontrast (Flex-5)" },
+    target: { en: "Target: <= 75%", de: "Ziel: <= 75%" },
+    desc: {
+      en: "How often all 5 players play at once. Leaving room for trios, quartets, and solos keeps the sound fresh and saves brass chops.",
+      de: "Wie oft alle 5 Bläser gleichzeitig spielen. Luft für Trios, Quartette und Soli macht den Klang spannender und schont den Ansatz."
+    },
+    zones: [
+      { left: 0, width: 75, color: "#4ade80" },
+      { left: 75, width: 25, color: "#fca5a5" }
+    ],
+    scale: ["0%", "40-65% dynamic", "75% max", "100%"]
+  },
+  {
+    title: { en: "Player workload balance", de: "Ausgewogene Stimmenverteilung" },
+    target: { en: "Ratio >= 0.35", de: "Faktor >= 0.35" },
+    desc: {
+      en: "Compares the quietest player's note count to the busiest player's. Prevents one musician from sitting idle all piece.",
+      de: "Vergleicht die Notenzahl der ruhigsten mit der aktivsten Stimme. Verhindert, dass ein Musiker fast nur Pausen zählt."
+    },
+    zones: [
+      { left: 0, width: 35, color: "#fca5a5" },
+      { left: 35, width: 65, color: "#4ade80" }
+    ],
+    scale: ["0.0", "0.35 min", "0.70 balanced", "1.0"]
+  },
+  {
+    title: { en: "Accompaniment independence", de: "Rhythmische Eigenständigkeit" },
+    target: { en: "Target: >= 25%", de: "Ziel: >= 25%" },
+    desc: {
+      en: "Measures how much the accompaniment moves on its own rhythm instead of copying every single melody rhythm in lockstep.",
+      de: "Misst, wie eigenständig die Begleitung rhythmisch agiert, statt nur starr im Gleichschritt mit der Melodie zu laufen."
+    },
+    zones: [
+      { left: 0, width: 25, color: "#fca5a5" },
+      { left: 25, width: 75, color: "#4ade80" }
+    ],
+    scale: ["0% lockstep", "25% min", "50-75% lively", "100%"]
+  },
+  {
+    title: { en: "Brass breathing & high endurance", de: "Atempausen & Höhen-Ausdauer" },
+    target: { en: "<= 10 bars / <= 2 high", de: "<= 10 Takte / <= 2 hoch" },
+    desc: {
+      en: "Flags stretches longer than 10 bars without a breath, or Trumpet 1 (> D5) / Horn (> G4) held high for more than 2 bars.",
+      de: "Warnt bei mehr als 10 Takten ohne Atempause oder wenn Trompete 1 (> D5) bzw. Horn (> G4) länger als 2 Takte hoch durchspielen."
+    },
+    zones: [
+      { left: 0, width: 66, color: "#4ade80" },
+      { left: 66, width: 34, color: "#fca5a5" }
+    ],
+    scale: ["0 bars", "4-8 bars comfy", "10 bars max", "15+"]
+  },
+  {
+    title: { en: "Barbershop 7th/9th color (TTBB)", de: "Barbershop-Septakkorde (TTBB)" },
+    target: { en: "Target: >= 33%", de: "Ziel: >= 33%" },
+    desc: {
+      en: "Classic Barbershop Harmony Society guideline: at least one third of chords should ring with dominant 7th or 9th harmony.",
+      de: "Klassische Barbershop-Richtlinie: Mindestens ein Drittel der Akkorde sollte mit Dominantsept- oder Nonakkorden klingen."
+    },
+    zones: [
+      { left: 0, width: 33, color: "#fca5a5" },
+      { left: 33, width: 67, color: "#a78bfa" }
+    ],
+    scale: ["0%", "33% BHS min", "60%+ rich", "100%"]
+  }
+];
+
+const RULES = [
+  // --- SHARED HARMONY & VOICE LEADING ---
+  {
+    id: "low-interval-limit", ensemble: "shared", severity: "ERROR",
+    title: { en: "No muddy low intervals", de: "Keine matschigen tiefen Intervalle" },
+    desc: {
+      en: "Blocks 2nds below Middle C (C4) and 3rds below F3. Low close intervals create acoustic beating and muddy tuning.",
+      de: "Verbietet Sekunden unter dem eingestrichenen C (C4) und Terzen unter F3. Enge Intervalle in der Tiefe klingen verwaschen."
+    },
+    limit: { en: "2nd < C4, 3rd < F3", de: "Sekunde < C4, Terz < F3" }
+  },
+  {
+    id: "minor-second-clash", ensemble: "shared", severity: "ERROR",
+    title: { en: "Minor-second clash", de: "Kleine Sekunde / Reibung" },
+    desc: {
+      en: "Catches harsh semitone rubs between adjacent voices (hard error in Barbershop, warning in Flex-5 upper register).",
+      de: "Erkennt harte Halbtonreibungen zwischen benachbarten Stimmen (harter Fehler im Barbershop, Hinweis in hoher Flex-5-Lage)."
+    },
+    limit: { en: "1 semitone apart", de: "1 Halbton Abstand" }
+  },
+  {
+    id: "final-cadence-root", ensemble: "shared", severity: "ERROR",
+    title: { en: "Solid root on the final chord", de: "Grundton im Bass am Schlussakkord" },
+    desc: {
+      en: "Ensures the Tuba or Bass lands on the true root of the final chord so the ending feels grounded and resolved.",
+      de: "Stellt sicher, dass Tuba oder Bass im Schlussakkord auf dem Grundton landen, damit der Schluss stabil klingt."
+    },
+    limit: { en: "Bass = final root", de: "Bass = Schluss-Grundton" }
+  },
+  {
+    id: "parallel-5ths-8ves", ensemble: "flex5", severity: "WARN",
+    title: { en: "Parallel fifths and octaves", de: "Quinten- und Oktavparallelen" },
+    desc: {
+      en: "Flags two voices moving in the same direction in parallel 5ths or 8ves, which makes independent parts temporarily merge.",
+      de: "Meldet zwei Stimmen, die sich parallel in Quinten oder Oktaven bewegen, wodurch die Eigenständigkeit verloren geht."
+    },
+    limit: { en: "No parallel 5th / 8ve", de: "Keine parallele 5 / 8" }
+  },
+  {
+    id: "spacing-hole", ensemble: "flex5", severity: "WARN",
+    title: { en: "No hollow spacing gaps", de: "Keine Löcher in den Oberstimmen" },
+    desc: {
+      en: "Warns when two adjacent upper voices are more than an octave apart during a full chord, leaving a hollow middle.",
+      de: "Warnt, wenn zwei benachbarte Oberstimmen im vollen Akkord mehr als eine Oktave auseinanderliegen."
+    },
+    limit: { en: "Upper gap <= 12 st", de: "Abstand <= Oktave" }
+  },
+  {
+    id: "doubled-leading-tone", ensemble: "shared", severity: "WARN",
+    title: { en: "Do not double the leading tone", de: "Leitton nicht verdoppeln" },
+    desc: {
+      en: "The 7th scale degree pulls strongly toward the tonic; doubling it in two voices makes intonation fragile and causes parallel octaves.",
+      de: "Der Leitton strebt stark zum Grundton. Wird er verdoppelt, leidet die Intonation und es drohen Oktavparallelen."
+    },
+    limit: { en: "Max 1 voice on 7th", de: "Max. 1 Stimme auf Leitton" }
+  },
+  {
+    id: "tendency-resolution", ensemble: "flex5", severity: "WARN",
+    title: { en: "Resolve tendency tones cleanly", de: "Leitton & Septime sauber auflösen" },
+    desc: {
+      en: "On dominant-to-tonic cadences (V to I), checks that the leading tone steps up to the tonic and the 7th steps down.",
+      de: "Prüft bei Dominante-Tonika-Fortschreitungen, ob der Leitton nach oben und die Septime nach unten aufgelöst wird."
+    },
+    limit: { en: "7 -> 1 up, b7 -> 3 down", de: "Leitton hoch, Septime runter" }
+  },
+  {
+    id: "chord-completeness", ensemble: "flex5", severity: "WARN",
+    title: { en: "Complete sustained chords (include the 3rd)", de: "Vollständige Akkorde (Terz vorhanden)" },
+    desc: {
+      en: "Flags long chords (2+ beats, 4+ voices) that miss their major/minor 3rd and sound hollow (deliberate sus chords are allowed).",
+      de: "Warnt bei langen Akkorden (ab 2 Schlägen, 4+ Stimmen) ohne Terz, die leer klingen (bewusste Sus-Akkorde sind erlaubt)."
+    },
+    limit: { en: ">= 2 beats with 3rd", de: "Ab 2 Schlägen mit Terz" }
+  },
+
+  // --- FLEX 5 RANGES, PLAYABILITY & ENDURANCE ---
+  {
+    id: "instrument-range", ensemble: "flex5", severity: "ERROR",
+    title: { en: "Playable brass range", de: "Spielbarer Tonumfang" },
+    desc: {
+      en: "Rejects notes outside each instrument's physical range (Tpt 1 F3-G5, Tpt 2 F3-D5, Horn F2-Bb4, Tbn E2-Bb4, Tba E1-C4).",
+      de: "Verhindert unspielbare Töne außerhalb des Tonumfangs (Trp 1 F3-G5, Trp 2 F3-D5, Horn F2-Bb4, Pos E2-Bb4, Tuba E1-C4)."
+    },
+    limit: { en: "Hard physical bounds", de: "Feste Instrumentengrenzen" }
+  },
+  {
+    id: "instrument-range-high", ensemble: "flex5", severity: "WARN",
+    title: { en: "Above community brass ceiling", de: "Über Laien-Höhengrenze" },
+    desc: {
+      en: "Warns when Trumpet 1 goes above concert F5 or Trombone above F4: playable by pros, tiring for community bands.",
+      de: "Warnt, wenn Trompete 1 über klingend F5 oder Posaune über F4 geht: für Profis machbar, für Laien anstrengend."
+    },
+    limit: { en: "Tpt 1 <= F5, Tbn <= F4", de: "Trp 1 <= F5, Pos <= F4" }
+  },
+  {
+    id: "flex-safe-range", ensemble: "flex5", severity: "WARN",
+    title: { en: "Flex-5 swap-safe range", de: "Flex-5 tauschbarer Bereich" },
+    desc: {
+      en: "Checks the tighter Flex-5 range so clarinet, flute, sax, horn, or baritone can freely swap parts without awkward extremes.",
+      de: "Prüft die engere Flex-5-Lage, damit Klarinette, Flöte, Saxophon, Horn oder Tenorhorn Stimmen problemlos übernehmen können."
+    },
+    limit: { en: "--flex-safe mode", de: "Modus --flex-safe" }
+  },
+  {
+    id: "brass-friendly-key", ensemble: "flex5", severity: "WARN",
+    title: { en: "Brass-friendly key signature", de: "Bläserfreundliche Tonart" },
+    desc: {
+      en: "Warns when the concert key has more than 1 sharp. Flat keys (Bb, Eb, F, Ab) give Bb instruments clean, natural fingerings.",
+      de: "Warnt bei mehr als 1 Kreuz in klingender Notation. B-Tonarten (B, Es, F, As) liegen für B-Instrumente deutlich besser."
+    },
+    limit: { en: "<= 1 sharp (prefer flats)", de: "Max. 1 Kreuz (besser B)" }
+  },
+  {
+    id: "brass-endurance", ensemble: "flex5", severity: "WARN",
+    title: { en: "Breathing room & brass endurance", de: "Atempausen & Ausdauer" },
+    desc: {
+      en: "Flags any brass part playing more than 10 consecutive bars (40 beats) without at least a half-beat rest to breathe.",
+      de: "Warnt, wenn ein Bläser mehr als 10 Takte am Stück (40 Schläge) ohne mindestens einen halben Schlag Pause durchspielen muss."
+    },
+    limit: { en: "<= 10 bars nonstop", de: "Max. 10 Takte am Stück" }
+  },
+  {
+    id: "high-register-fatigue", ensemble: "flex5", severity: "WARN",
+    title: { en: "High-register chop fatigue", de: "Ermüdung in hoher Lage" },
+    desc: {
+      en: "Warns if Trumpet 1 stays above D5 or Horn stays above G4 for more than 2 bars straight without dropping down.",
+      de: "Warnt, wenn Trompete 1 über D5 oder Horn über G4 länger als 2 Takte am Stück in der Hoehe bleiben."
+    },
+    limit: { en: "<= 2 bars above D5 / G4", de: "Max. 2 Takte > D5 / G4" }
+  },
+  {
+    id: "wide-lip-leap", ensemble: "flex5", severity: "WARN",
+    title: { en: "Awkward wide lip leaps", de: "Große Lippensprünge" },
+    desc: {
+      en: "Flags leaps larger than an octave, or fast leaps of a major 6th or wider in Trumpet and Horn parts.",
+      de: "Warnt vor Sprüngen über eine Oktave oder schnellen Sprüngen ab einer großen Sexte in Trompete und Horn."
+    },
+    limit: { en: "<= octave / fast <= 8 st", de: "Max. Oktave / schnell <= kl. 6" }
+  },
+  {
+    id: "trombone-slide-jump", ensemble: "flex5", severity: "WARN",
+    title: { en: "Trombone slide-position traps", de: "Posaunen-Zugsprünge" },
+    desc: {
+      en: "Catches fast wide leaps between 1st/2nd slide position and 6th/7th position (e.g. Bb2 to E2/F2/B2/C3).",
+      de: "Erkennt schnelle weite Spruenge zwischen 1./2. Zugposition und 6./7. Position (z. B. nach E2, F2, H2 oder C3)."
+    },
+    limit: { en: "Pos 1-2 <-> Pos 6-7", de: "Pos. 1-2 <-> Pos. 6-7" }
+  },
+  {
+    id: "tuba-low-tessitura", ensemble: "flex5", severity: "WARN",
+    title: { en: "Tuba low-register tessitura", de: "Tiefe Tuba-Grundlage" },
+    desc: {
+      en: "Warns if more than 30% of the Tuba part sits below C2. Keeping most bass lines in C2-Bb2 gives punchier tone.",
+      de: "Warnt, wenn mehr als 30% der Tubastimme unter C2 liegen. Zwischen C2 und Bb2 klingt der Bass klarer und präziser."
+    },
+    limit: { en: "<= 30% below C2", de: "Max. 30% unter C2" }
+  },
+  {
+    id: "tuba-muddy-run", ensemble: "flex5", severity: "WARN",
+    title: { en: "No fast muddy tuba runs", de: "Keine schnellen tiefen Tubaläufe" },
+    desc: {
+      en: "Flags 3 or more fast notes (8ths or faster) in a row below C2, which blur together on large-bore tubas.",
+      de: "Warnt vor 3 oder mehr schnellen Noten (Achtel oder kürzer) hintereinander unter C2, die auf der Tuba verschwimmen."
+    },
+    limit: { en: "< 3 fast notes < C2", de: "< 3 schnelle Noten < C2" }
+  },
+  {
+    id: "flex-safe-articulation", ensemble: "flex5", severity: "WARN",
+    title: { en: "Low-brass 16th-note runs", de: "Schnelle Sechzehntel im tiefen Blech" },
+    desc: {
+      en: "In Flex-5 mode, flags runs of 4+ consecutive 16th notes in Trombone or Tuba that are hard to align across mixed instruments.",
+      de: "Warnt im Flex-5-Modus vor 4+ Sechzehnteln am Stück in Posaune oder Tuba, die bei Mischbesetzung schwer zusammengehen."
+    },
+    limit: { en: "< 4 sixteenths (Tbn/Tba)", de: "< 4 Sechzehntel (Pos/Tba)" }
+  },
+
+  // --- FLEX 5 VOICING, MELODY & ORCHESTRATION ---
+  {
+    id: "tuba-lowest", ensemble: "flex5", severity: "ERROR",
+    title: { en: "Tuba stays the lowest voice", de: "Tuba bleibt tiefste Stimme" },
+    desc: {
+      en: "Ensures Trombone or Horn never drops below the Tuba and accidentally inverts the bass line.",
+      de: "Stellt sicher, dass Posaune oder Horn nicht unter die Tuba rutschen und die Basslinie umkehren."
+    },
+    limit: { en: "Tuba <= all voices", de: "Tuba <= alle Stimmen" }
+  },
+  {
+    id: "tuba-trombone-spacing", ensemble: "flex5", severity: "WARN",
+    title: { en: "Tuba-Trombone low spacing", de: "Abstand Tuba zu Posaune" },
+    desc: {
+      en: "Warns on a tight 4th or tritone between Tuba and Trombone when the Tuba is below C3.",
+      de: "Warnt bei enger Quarte oder Tritonus zwischen Tuba und Posaune, solange die Tuba unter C3 spielt."
+    },
+    limit: { en: "No 4th/tritone < C3", de: "Keine 4 / Tritonus < C3" }
+  },
+  {
+    id: "trumpet-crossing", ensemble: "flex5", severity: "WARN",
+    title: { en: "Trumpet 2 stays below Trumpet 1", de: "Trompete 2 bleibt unter Trompete 1" },
+    desc: {
+      en: "Flags passages where Trumpet 2 crosses above Trumpet 1, keeping lead and harmony roles clear.",
+      de: "Meldet Stellen, an denen Trompete 2 über Trompete 1 kreuzt, damit Fuehrung und zweite Stimme klar bleiben."
+    },
+    limit: { en: "Tpt 2 <= Tpt 1", de: "Trp 2 <= Trp 1" }
+  },
+  {
+    id: "horn-buried", ensemble: "flex5", severity: "WARN",
+    title: { en: "Do not crowd the Horn", de: "Horn nicht einquetschen" },
+    desc: {
+      en: "Warns when the Horn in its middle register (C4-G4) is tightly boxed in within 3 semitones by both Trumpet 2 and Trombone.",
+      de: "Warnt, wenn das Horn in der Mittellage (C4-G4) von Trompete 2 und Posaune im Abstand von <= 3 Halbtönen eingeklemmt wird."
+    },
+    limit: { en: "Keep > 3 st clearance", de: "Mehr als 3 Halbtöne Luft" }
+  },
+  {
+    id: "melody-fidelity", ensemble: "flex5", severity: "ERROR",
+    title: { en: "100% melody accuracy", de: "100% Melodietreue" },
+    desc: {
+      en: "When checked against a reference lead sheet, verifies every single melody note appears on the exact beat (octave shifts allowed).",
+      de: "Prüft anhand der Originalmelodie, ob jeder einzelne Melodieton exakt auf dem richtigen Schlag vorkommt (Oktavierung erlaubt)."
+    },
+    limit: { en: "Every ref note matched", de: "Jeder Melodieton vorhanden" }
+  },
+  {
+    id: "melody-handoff", ensemble: "flex5", severity: "WARN",
+    title: { en: "Share the melody across players", de: "Melodie an mehrere Stimmen abgeben" },
+    desc: {
+      en: "Encourages handing the melody to at least 2 instruments (no single player carrying more than 85%) for color and endurance.",
+      de: "Fordert Melodieübergaben zwischen mindestens 2 Instrumenten (keine Stimme über 85%) für Klangfarbe und Entlastung."
+    },
+    limit: { en: ">= 2 carriers, <= 85% max", de: ">= 2 Stimmen, max. 85%" }
+  },
+  {
+    id: "melody-buried", ensemble: "flex5", severity: "WARN",
+    title: { en: "Keep low-brass solos audible", de: "Horn- und Posaunensoli nicht überdecken" },
+    desc: {
+      en: "Warns when Horn or Trombone carries the melody while both Trumpets play at equal/louder dynamics or in a tight register.",
+      de: "Warnt, wenn Horn oder Posaune die Melodie haben, während beide Trompeten gleich laut oder sehr nah darüber spielen."
+    },
+    limit: { en: "Trumpets softer or tacet", de: "Trompeten leiser oder Pause" }
+  },
+  {
+    id: "texture-variety", ensemble: "flex5", severity: "WARN",
+    title: { en: "Texture contrast (not always tutti)", de: "Abwechslung statt Dauer-Tutti" },
+    desc: {
+      en: "Warns if all 5 players play together for more than 75% of the piece. Thinner sections make the big moments hit harder.",
+      de: "Warnt, wenn mehr als 75% des Stücks alle 5 Stimmen gleichzeitig spielen. Dünnere Passagen lassen Höhepunkte stärker wirken."
+    },
+    limit: { en: "Tutti <= 75%", de: "Tutti <= 75%" }
+  },
+  {
+    id: "rhythmic-variety", ensemble: "flex5", severity: "WARN",
+    title: { en: "Avoid static block-chord fatigue", de: "Keine starren Blockakkorde" },
+    desc: {
+      en: "Flags accompaniment locked in long half/whole-note block chords for more than 4 consecutive bars.",
+      de: "Warnt, wenn die Begleitung länger als 4 Takte nur aus unbewegten langen Blockakkorden besteht."
+    },
+    limit: { en: "<= 4 bars static pads", de: "Max. 4 Takte starre Flächen" }
+  },
+  {
+    id: "harmonic-fullness", ensemble: "flex5", severity: "WARN",
+    title: { en: "Full quintet harmony", de: "Voller Quintettklang" },
+    desc: {
+      en: "Measures how much of the piece forms a full chord (3+ distinct notes). Target is 60-80%; warns below 50%.",
+      de: "Misst, wie oft mindestens 3 verschiedene Akkordtoene gleichzeitig erklingen. Ziel sind 60-80%, Warnung unter 50%."
+    },
+    limit: { en: "Target 60-80% (warn < 50%)", de: "Ziel 60-80% (Warnung < 50%)" }
+  },
+  {
+    id: "workload-balance", ensemble: "flex5", severity: "WARN",
+    title: { en: "Fair workload across all 5 players", de: "Faire Aufgabenverteilung" },
+    desc: {
+      en: "Checks the ratio of notes between the quietest and busiest player so every musician has an engaging part.",
+      de: "Prüft das Verhältnis der Notenzahl zwischen ruhiger und aktivster Stimme, damit alle Musiker sinnvoll beschäftigt sind."
+    },
+    limit: { en: "Min/Max ratio >= 0.35", de: "Min/Max-Faktor >= 0.35" }
+  },
+  {
+    id: "rhythmic-independence", ensemble: "flex5", severity: "WARN",
+    title: { en: "Independent accompaniment rhythm", de: "Eigenstaendige Begleitrhythmik" },
+    desc: {
+      en: "Measures how distinct the accompaniment's attacks are from the melody's rhythm, rewarding grooves, pulses, and fills.",
+      de: "Misst, wie eigenständig die Einsätze der Begleitung gegenüber der Melodie sind (Groove, Puls und Einwürfe)."
+    },
+    limit: { en: "Independence >= 25%", de: "Eigenständigkeit >= 25%" }
+  },
+
+  // --- BARBERSHOP TTBB ---
+  {
+    id: "voice-range", ensemble: "barbershop", severity: "ERROR",
+    title: { en: "BHS TTBB vocal ranges", de: "BHS TTBB Stimmumfänge" },
+    desc: {
+      en: "Enforces standard Barbershop vocal ranges: Tenor E3-E5, Lead C3-D5, Baritone A2-Eb4, Bass F2-Eb4.",
+      de: "Prüft die üblichen Barbershop-Stimmumfänge: Tenor E3-E5, Lead C3-D5, Bariton A2-Eb4, Bass F2-Eb4."
+    },
+    limit: { en: "Strict BHS limits", de: "Feste BHS-Grenzen" }
+  },
+  {
+    id: "tenor-above-lead", ensemble: "barbershop", severity: "ERROR",
+    title: { en: "Tenor sings above Lead", de: "Tenor singt über dem Lead" },
+    desc: {
+      en: "In Barbershop, the Lead carries the melody and the Tenor harmonizes above it. Tenor dropping below Lead breaks the style.",
+      de: "Im Barbershop singt der Lead die Melodie und der Tenor darüber. Rutscht der Tenor darunter, bricht der Klangcharakter."
+    },
+    limit: { en: "Tenor >= Lead", de: "Tenor >= Lead" }
+  },
+  {
+    id: "bass-lowest", ensemble: "barbershop", severity: "ERROR",
+    title: { en: "Bass stays the lowest voice", de: "Bass bleibt tiefste Stimme" },
+    desc: {
+      en: "Ensures Bass always anchors the bottom of the chord below both Baritone and Lead.",
+      de: "Stellt sicher, dass der Bass stets das Fundament unter Bariton und Lead bildet."
+    },
+    limit: { en: "Bass <= Bari & Lead", de: "Bass <= Bariton & Lead" }
+  },
+  {
+    id: "baritone-below-tenor", ensemble: "barbershop", severity: "WARN",
+    title: { en: "Baritone stays below Tenor", de: "Bariton bleibt unter dem Tenor" },
+    desc: {
+      en: "Baritone may cross above Lead for smooth voice leading, but should not cross above the Tenor.",
+      de: "Der Bariton darf für schöne Stimmführung über den Lead kreuzen, sollte aber unter dem Tenor bleiben."
+    },
+    limit: { en: "Baritone <= Tenor", de: "Bariton <= Tenor" }
+  },
+  {
+    id: "close-spacing", ensemble: "barbershop", severity: "WARN",
+    title: { en: "Close-harmony upper voicing", de: "Enge Barbershop-Lage" },
+    desc: {
+      en: "Keeps the upper 3 voices (Tenor, Lead, Baritone) within a major 10th so overtones lock and ring.",
+      de: "Haelt die oberen 3 Stimmen (Tenor, Lead, Bariton) innerhalb einer großen Dezime, damit die Obertöne einrasten."
+    },
+    limit: { en: "Upper 3 span <= 16 st", de: "Obere 3 <= gr. Dezime" }
+  },
+  {
+    id: "melody-span", ensemble: "barbershop", severity: "WARN",
+    title: { en: "Comfortable Lead melody span", de: "Angenehmer Melodieumfang (Lead)" },
+    desc: {
+      en: "Checks that the Lead melody stays within a major 10th (16 semitones) from lowest to highest note.",
+      de: "Prüft, ob die Lead-Melodie vom tiefsten bis zum höchsten Ton innerhalb einer großen Dezime bleibt."
+    },
+    limit: { en: "Lead span <= 16 st", de: "Lead-Umfang <= gr. Dezime" }
+  },
+  {
+    id: "melodic-leap", ensemble: "barbershop", severity: "WARN",
+    title: { en: "Singable vocal leaps", de: "Singbare Spruenge" },
+    desc: {
+      en: "Warns on vocal leaps larger than an octave (> 12 semitones) in any voice.",
+      de: "Warnt vor Gesangssprüngen größer als eine Oktave in jeder Stimme."
+    },
+    limit: { en: "Leap <= octave", de: "Sprung <= Oktave" }
+  },
+  {
+    id: "tritone-leap", ensemble: "barbershop", severity: "WARN",
+    title: { en: "Avoid tritone vocal leaps", de: "Keine Tritonus-Sprünge" },
+    desc: {
+      en: "Flags awkward tritone leaps (6 semitones) in Tenor and Baritone inner parts, which are hard to tune a cappella.",
+      de: "Warnt vor heiklen Tritonus-Sprüngen (6 Halbtöne) in Tenor und Bariton, die a cappella schwer zu intonieren sind."
+    },
+    limit: { en: "No 6-st leap (T/Bari)", de: "Kein Tritonus (T/Bari)" }
+  },
+  {
+    id: "dom7-ratio", ensemble: "barbershop", severity: "WARN",
+    title: { en: "Barbershop 7th/9th chord color", de: "Barbershop-Septakkord-Anteil" },
+    desc: {
+      en: "Checks that at least 33% of chords are dominant 7th or 9th chords, the signature sound of Barbershop harmony.",
+      de: "Prüft, ob mindestens 33% der Akkorde Dominantsept- oder Nonakkorde sind, der typische Barbershop-Klang."
+    },
+    limit: { en: ">= 33% dom7/9 chords", de: ">= 33% Dom7/9-Akkorde" }
+  }
+];
+
+function t(key) {
+  return UI[currentLang][key] || key;
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.getElementById("btn-en").classList.toggle("active", lang === "en");
+  document.getElementById("btn-de").classList.toggle("active", lang === "de");
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    el.textContent = t(el.getAttribute("data-i18n"));
+  });
+  renderAll();
+}
+
+function setRangeMode(mode) {
+  rangeMode = mode;
+  document.getElementById("tab-flex5").classList.toggle("active", mode === "flex5");
+  document.getElementById("tab-barbershop").classList.toggle("active", mode === "barbershop");
+  renderRangeChart();
+}
+
+function renderStats() {
+  const errCount = RULES.filter(r => r.severity === "ERROR").length;
+  const warnCount = RULES.filter(r => r.severity === "WARN").length;
+  document.getElementById("stat-total").textContent = RULES.length;
+  document.getElementById("stat-errors").textContent = errCount;
+  document.getElementById("stat-warns").textContent = warnCount;
+}
+
+function renderRangeChart() {
+  const data = rangeMode === "flex5" ? FLEX_RANGES : BHS_RANGES;
+  const minMidi = 28; // E1
+  const maxMidi = 79; // G5
+  const leftPad = 128;
+  const rightPad = 24;
+  const width = 880;
+  const chartW = width - leftPad - rightPad;
+  const rowH = 44;
+  const topPad = 36;
+  const pianoH = 38;
+  const height = topPad + data.length * rowH + pianoH + 28;
+
+  const xOf = m => leftPad + ((m - minMidi) / (maxMidi - minMidi)) * chartW;
+  const octaves = [
+    { m: 36, lbl: "C2" }, { m: 48, lbl: "C3" }, { m: 60, lbl: "C4" }, { m: 72, lbl: "C5" }
+  ];
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" role="img">`;
+
+  // Vertical octave grid lines
+  octaves.forEach(o => {
+    const x = xOf(o.m);
+    const isC4 = o.m === 60;
+    svg += `<line x1="${x}" y1="${topPad - 10}" x2="${x}" y2="${topPad + data.length * rowH}" stroke="${isC4 ? '#1d4ed8' : '#e7e5e4'}" stroke-width="${isC4 ? 1.8 : 1}" stroke-dasharray="${isC4 ? '4 3' : ''}"/>`;
+    svg += `<text x="${x}" y="${topPad - 16}" text-anchor="middle" font-size="12" font-weight="${isC4 ? '700' : '600'}" fill="${isC4 ? '#1d4ed8' : '#78716c'}">${o.lbl}${isC4 ? ' (Mid C)' : ''}</text>`;
+  });
+
+  // Instrument bars
+  data.forEach((inst, i) => {
+    const y = topPad + i * rowH + 10;
+    const barH = 22;
+
+    // Row background stripe
+    if (i % 2 === 1) {
+      svg += `<rect x="0" y="${topPad + i * rowH}" width="${width}" height="${rowH}" fill="#faf9f6"/>`;
+    }
+    svg += `<text x="${leftPad - 14}" y="${y + 15}" text-anchor="end" font-size="13.5" font-weight="600" fill="#1c1917">${inst.name[currentLang]}</text>`;
+
+    if (rangeMode === "flex5") {
+      // Community range bar
+      const cx1 = xOf(inst.comm[0]), cx2 = xOf(inst.comm[1]);
+      svg += `<rect x="${cx1}" y="${y}" width="${cx2 - cx1}" height="${barH}" rx="5" fill="#99f6e4" stroke="#0f766e" stroke-width="1"/>`;
+
+      // Tuba low caution zone (< C2)
+      if (inst.mud) {
+        const mx1 = xOf(inst.mud[0]), mx2 = xOf(inst.mud[1]);
+        svg += `<rect x="${mx1}" y="${y}" width="${mx2 - mx1}" height="${barH}" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="1"/>`;
+      }
+
+      // Extended high ceiling
+      if (inst.ext) {
+        const ex1 = xOf(inst.ext[0]), ex2 = xOf(inst.ext[1]);
+        svg += `<rect x="${ex1}" y="${y}" width="${ex2 - ex1}" height="${barH}" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="1"/>`;
+      }
+
+      // Flex-5 swap-safe range
+      const fx1 = xOf(inst.flex[0]), fx2 = xOf(inst.flex[1]);
+      svg += `<rect x="${fx1}" y="${y + 3}" width="${fx2 - fx1}" height="${barH - 6}" rx="4" fill="#15803d"/>`;
+      svg += `<text x="${(fx1 + fx2) / 2}" y="${y + 15}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff">${inst.labels.flex}</text>`;
+    } else {
+      const bx1 = xOf(inst.comm[0]), bx2 = xOf(inst.comm[1]);
+      svg += `<rect x="${bx1}" y="${y}" width="${bx2 - bx1}" height="${barH}" rx="5" fill="#7c3aed"/>`;
+      svg += `<text x="${(bx1 + bx2) / 2}" y="${y + 15}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff">${inst.labels.comm}</text>`;
+    }
+  });
+
+  // Mini piano keyboard along bottom
+  const py = topPad + data.length * rowH + 10;
+  const blackSet = new Set([1, 3, 6, 8, 10]);
+  const whiteNotes = [];
+  for (let m = minMidi; m <= maxMidi; m++) {
+    if (!blackSet.has(m % 12)) whiteNotes.push(m);
+  }
+  const kw = chartW / whiteNotes.length;
+  whiteNotes.forEach((m, idx) => {
+    const x = leftPad + idx * kw;
+    const isC4 = m === 60;
+    svg += `<rect x="${x}" y="${py}" width="${kw}" height="${pianoH}" fill="${isC4 ? '#dbeafe' : '#ffffff'}" stroke="#a8a29e" stroke-width="0.8"/>`;
+  });
+  for (let m = minMidi; m <= maxMidi; m++) {
+    if (blackSet.has(m % 12)) {
+      const prevWhiteIdx = whiteNotes.filter(w => w < m).length - 1;
+      const x = leftPad + (prevWhiteIdx + 0.68) * kw;
+      svg += `<rect x="${x}" y="${py}" width="${kw * 0.64}" height="${pianoH * 0.62}" rx="1.5" fill="#292524"/>`;
+    }
+  }
+  svg += `</svg>`;
+  document.getElementById("range-chart").innerHTML = svg;
+
+  const leg = document.getElementById("range-legend");
+  if (rangeMode === "flex5") {
+    leg.innerHTML = `
+      <span class="legend-item"><span class="swatch" style="background:#15803d;"></span>${t("leg_flex")}</span>
+      <span class="legend-item"><span class="swatch" style="background:#99f6e4;border:1px solid #0f766e;"></span>${t("leg_comm")}</span>
+      <span class="legend-item"><span class="swatch" style="background:#fde68a;border:1px solid #b45309;"></span>${t("leg_ext")} / ${t("leg_mud")}</span>
+      <span class="legend-item"><span class="swatch" style="background:#1d4ed8;"></span>${t("leg_c4")}</span>
+    `;
+  } else {
+    leg.innerHTML = `
+      <span class="legend-item"><span class="swatch" style="background:#7c3aed;"></span>${t("leg_bhs")}</span>
+      <span class="legend-item"><span class="swatch" style="background:#1d4ed8;"></span>${t("leg_c4")}</span>
+    `;
+  }
+}
+
+function renderVoicingDiagrams() {
+  document.getElementById("svg-low-intervals").innerHTML = `
+    <svg viewBox="0 0 420 215" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+      <rect x="8" y="8" width="404" height="46" rx="8" fill="#dcfce7" stroke="#86efac"/>
+      <text x="22" y="29" font-size="12.5" font-weight="700" fill="#166534">C4 &amp; above</text>
+      <text x="22" y="45" font-size="12" fill="#166534">${t("svg_clear_zone")}</text>
+
+      <rect x="8" y="62" width="404" height="44" rx="8" fill="#fee2e2" stroke="#fca5a5"/>
+      <text x="22" y="82" font-size="12.5" font-weight="700" fill="#991b1b">F3 - B3</text>
+      <text x="22" y="98" font-size="12" fill="#991b1b">${t("svg_no_2nd")}</text>
+
+      <rect x="8" y="114" width="404" height="44" rx="8" fill="#fee2e2" stroke="#f87171"/>
+      <text x="22" y="134" font-size="12.5" font-weight="700" fill="#991b1b">C3 - E3</text>
+      <text x="22" y="150" font-size="12" fill="#991b1b">${t("svg_no_3rd")}</text>
+
+      <rect x="8" y="166" width="404" height="42" rx="8" fill="#fef3c7" stroke="#fcd34d"/>
+      <text x="22" y="185" font-size="12.5" font-weight="700" fill="#92400e">Below C3 (Tuba / Tbn)</text>
+      <text x="22" y="200" font-size="12" fill="#92400e">${t("svg_no_4th")}</text>
+    </svg>
+  `;
+
+  document.getElementById("svg-stacking").innerHTML = `
+    <svg viewBox="0 0 420 215" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+      <!-- Left column: Flex-5 stack -->
+      <text x="104" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1c1917">${t("svg_stack_flex")}</text>
+      <rect x="24" y="30" width="160" height="24" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+      <text x="104" y="46" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af">1. Trumpet 1</text>
+
+      <rect x="24" y="60" width="160" height="24" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+      <text x="104" y="76" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af">2. Trumpet 2 (&lt;= Tpt 1)</text>
+
+      <rect x="24" y="90" width="160" height="24" rx="6" fill="#ccfbf1" stroke="#5eead4"/>
+      <text x="104" y="106" text-anchor="middle" font-size="12" font-weight="600" fill="#115e59">3. Horn (not buried)</text>
+
+      <rect x="24" y="120" width="160" height="24" rx="6" fill="#ccfbf1" stroke="#5eead4"/>
+      <text x="104" y="136" text-anchor="middle" font-size="12" font-weight="600" fill="#115e59">4. Trombone</text>
+
+      <rect x="24" y="156" width="160" height="26" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="104" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">5. Tuba (lowest)</text>
+
+      <!-- Right column: Barbershop stack -->
+      <text x="316" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1c1917">${t("svg_stack_bhs")}</text>
+      <rect x="236" y="30" width="160" height="26" rx="6" fill="#ede9fe" stroke="#c4b5fd"/>
+      <text x="316" y="47" text-anchor="middle" font-size="12" font-weight="600" fill="#5b21b6">Tenor (&gt;= Lead)</text>
+
+      <rect x="236" y="62" width="160" height="26" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+      <text x="316" y="79" text-anchor="middle" font-size="12" font-weight="700" fill="#4c1d95">Lead (Melody)</text>
+
+      <rect x="236" y="94" width="160" height="26" rx="6" fill="#ede9fe" stroke="#c4b5fd"/>
+      <text x="316" y="111" text-anchor="middle" font-size="12" font-weight="600" fill="#5b21b6">Baritone (&lt;= Tenor)</text>
+
+      <rect x="236" y="156" width="160" height="26" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="316" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">Bass (lowest)</text>
+
+      <!-- Caption footer -->
+      <text x="104" y="202" text-anchor="middle" font-size="11" fill="#57534e">${t("svg_gap_ok")}</text>
+      <text x="316" y="202" text-anchor="middle" font-size="11" fill="#57534e">${t("svg_bhs_span")}</text>
+    </svg>
+  `;
+}
+
+function renderGauges() {
+  const grid = document.getElementById("gauge-grid");
+  grid.innerHTML = GAUGES.map(g => `
+    <div class="gauge-card">
+      <div class="gauge-top">
+        <span class="gauge-title">${g.title[currentLang]}</span>
+        <span class="gauge-target">${g.target[currentLang]}</span>
+      </div>
+      <p class="gauge-desc">${g.desc[currentLang]}</p>
+      <div class="bar-track">
+        ${g.zones.map(z => `<div class="bar-zone" style="left:${z.left}%;width:${z.width}%;background:${z.color};"></div>`).join("")}
+      </div>
+      <div class="bar-scale">
+        ${g.scale.map(s => `<span>${s}</span>`).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderFilters() {
+  const ensembles = [
+    ["all", t("filt_all")],
+    ["flex5", t("filt_flex5")],
+    ["barbershop", t("filt_barbershop")],
+    ["shared", t("filt_shared")]
+  ];
+  document.getElementById("ensemble-filters").innerHTML = ensembles.map(([k, lbl]) =>
+    `<button class="pill ${filterEnsemble === k ? 'active' : ''}" onclick="setEnsembleFilter('${k}')">${lbl}</button>`
+  ).join("");
+
+  const sevs = [
+    ["all", t("sev_all")],
+    ["ERROR", t("sev_error")],
+    ["WARN", t("sev_warn")]
+  ];
+  document.getElementById("severity-filters").innerHTML = sevs.map(([k, lbl]) =>
+    `<button class="pill ${filterSeverity === k ? 'active' : ''}" onclick="setSeverityFilter('${k}')">${lbl}</button>`
+  ).join("");
+}
+
+function setEnsembleFilter(v) {
+  filterEnsemble = v;
+  renderFilters();
+  renderRules();
+}
+
+function setSeverityFilter(v) {
+  filterSeverity = v;
+  renderFilters();
+  renderRules();
+}
+
+function renderRules() {
+  const filtered = RULES.filter(r => {
+    if (filterEnsemble !== "all" && r.ensemble !== filterEnsemble) return false;
+    if (filterSeverity !== "all" && r.severity !== filterSeverity) return false;
+    return true;
+  });
+
+  document.getElementById("rule-grid").innerHTML = filtered.map(r => {
+    const sevClass = r.severity === "ERROR" ? "badge-error" : "badge-warn";
+    const sevText = r.severity === "ERROR" ? t("badge_error") : t("badge_warn");
+    const ensClass = r.ensemble === "flex5" ? "badge-flex5" : (r.ensemble === "barbershop" ? "badge-barbershop" : "badge-shared");
+    const ensText = r.ensemble === "flex5" ? t("badge_flex5") : (r.ensemble === "barbershop" ? t("badge_barbershop") : t("badge_shared"));
+    return `
+      <div class="rule-card">
+        <div class="rule-badges">
+          <span class="badge ${sevClass}">${sevText}</span>
+          <span class="badge ${ensClass}">${ensText}</span>
+        </div>
+        <h3 class="rule-title">${r.title[currentLang]}</h3>
+        <p class="rule-desc">${r.desc[currentLang]}</p>
+        <div class="rule-foot">
+          <span>${r.limit[currentLang]}</span>
+          <span class="rule-code">${r.id}</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderAll() {
+  renderStats();
+  renderRangeChart();
+  renderVoicingDiagrams();
+  renderGauges();
+  renderFilters();
+  renderRules();
+}
+
+setLang(currentLang);
+</script>
+</body>
+</html>
