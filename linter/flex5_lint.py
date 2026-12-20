@@ -370,6 +370,7 @@ def lint_midi(
     # Brass-specific vertical checks (Tuba lowest, Tuba-Trombone spacing, Trumpet crossing, Horn buried, Tutti)
     total_active_beats = 0.0
     tutti_beats = 0.0
+    full_harmony_beats = 0.0
     voice_counts: dict[int, float] = {i: 0.0 for i in range(1, 6)}
     chord_timeline: list[tuple[str, str, list[str]]] = []
 
@@ -384,6 +385,8 @@ def lint_midi(
         voice_counts[len(meta)] = voice_counts.get(len(meta), 0.0) + dur
         if len(meta) == 5:
             tutti_beats += dur
+        if len({m[2].pitchClass for m in meta.values()}) >= 3:
+            full_harmony_beats += dur
 
         loc = format_loc(start, measures)
         active = {v: m[2] for v, m in meta.items()}
@@ -540,9 +543,88 @@ def lint_midi(
             block_run, block_reported = 0.0, False
         prev_slice_end = s_end
 
+    # Tier 3: Orchestration metrics (harmonic fullness, workload balance, rhythmic independence)
+    harmonic_fullness = (full_harmony_beats / total_active_beats) if total_active_beats > 0 else 0.0
+    if total_active_beats > 0 and harmonic_fullness < 0.50:
+        issues.append(
+            Issue(
+                "WARN",
+                "harmonic-fullness",
+                "Score",
+                f"Harmonic fullness (>= 3 pitch classes) is {harmonic_fullness:.0%} of active music; target 60-80%",
+            )
+        )
+
+    note_counts = {v: len(voice_events[v]) for v in PART_ORDER}
+    min_notes = min(note_counts.values()) if note_counts else 0
+    max_notes = max(note_counts.values()) if note_counts else 0
+    workload_balance = (min_notes / max_notes) if max_notes > 0 else 0.0
+    if max_notes > 0 and workload_balance < 0.35:
+        busiest = max(note_counts, key=note_counts.get)
+        quietest = min(note_counts, key=note_counts.get)
+        issues.append(
+            Issue(
+                "WARN",
+                "workload-balance",
+                "Score",
+                f"Player workload ratio is {workload_balance:.2f} ({quietest}: {min_notes} vs {busiest}: {max_notes} notes); target >= 0.35",
+            )
+        )
+
+    # Accompaniment rhythmic independence: average Jaccard distance between each part's
+    # non-melody onset grid and the active melody onset grid (restricted to bars where
+    # that part plays accompaniment, quantized to 1/16 beat).
+    def onset_measure(t: float) -> int:
+        m_num = 1
+        for m_start, _m_end, num in measures:
+            if t + 1e-6 >= m_start:
+                m_num = num
+            else:
+                break
+        return m_num
+
+    melody_onsets_by_bar: dict[int, set[int]] = {}
+    accomp_onsets_by_bar: dict[str, dict[int, set[int]]] = {v: {} for v in PART_ORDER}
+    for v_name in PART_ORDER:
+        for start, _end, _dur, _p, _vel in voice_events[v_name]:
+            q = round(start * 16)
+            bar = onset_measure(start)
+            if v_name == active_melody_voice(start):
+                melody_onsets_by_bar.setdefault(bar, set()).add(q)
+            else:
+                accomp_onsets_by_bar[v_name].setdefault(bar, set()).add(q)
+
+    part_indep: dict[str, float] = {}
+    for v_name in PART_ORDER:
+        bars = accomp_onsets_by_bar[v_name]
+        if not bars:
+            continue
+        inter_n = 0
+        union_n = 0
+        for bar, a_set in bars.items():
+            m_set = melody_onsets_by_bar.get(bar, set())
+            inter_n += len(a_set & m_set)
+            union_n += len(a_set | m_set)
+        part_indep[v_name] = 1.0 - (inter_n / union_n) if union_n > 0 else 0.0
+    rhythmic_independence = (sum(part_indep.values()) / len(part_indep)) if part_indep else 0.0
+    if part_indep and rhythmic_independence < 0.25:
+        issues.append(
+            Issue(
+                "WARN",
+                "rhythmic-independence",
+                "Score",
+                f"Accompaniment rhythmic independence vs melody is {rhythmic_independence:.0%}; target >= 25%",
+            )
+        )
+
     stats = {
         "total_active_beats": total_active_beats,
         "tutti_ratio": tutti_ratio,
+        "harmonic_fullness": harmonic_fullness,
+        "note_counts": note_counts,
+        "workload_balance": workload_balance,
+        "rhythmic_independence": rhythmic_independence,
+        "part_independence": part_indep,
         "voice_counts": voice_counts,
         "chord_count": len(chord_timeline),
         "timeline": chord_timeline,
@@ -615,6 +697,9 @@ def main() -> int:
         summary_parts = [
             f"Chords: {stats['chord_count']}",
             f"Tutti: {stats['tutti_ratio']:.0%}",
+            f"Fullness: {stats['harmonic_fullness']:.0%}",
+            f"Balance: {stats['workload_balance']:.2f}",
+            f"Indep: {stats['rhythmic_independence']:.0%}",
         ]
         if stats["melody_total"]:
             carriers = ", ".join(f"{k}:{v}" for k, v in stats["melody_carriers"].items())
@@ -622,6 +707,14 @@ def main() -> int:
                 f"Melody fidelity: {stats['melody_matched']}/{stats['melody_total']} ({carriers})"
             )
         print(" | ".join(summary_parts))
+
+        if args.verbose and stats.get("note_counts"):
+            nc_str = ", ".join(f"{k}:{v}" for k, v in stats["note_counts"].items())
+            ind_str = ", ".join(f"{k}:{v:.0%}" for k, v in stats["part_independence"].items())
+            print(f"\nOrchestration metrics:")
+            print(f"  Harmonic fullness (>=3 PCs): {stats['harmonic_fullness']:.0%} (target 60-80%)")
+            print(f"  Player workload balance:     {stats['workload_balance']:.2f} ({nc_str})")
+            print(f"  Rhythmic independence:       {stats['rhythmic_independence']:.0%} ({ind_str})")
 
         if args.verbose and stats.get("melody_segments"):
             print("\nMelody handoffs:")
