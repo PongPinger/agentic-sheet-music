@@ -1,0 +1,35 @@
+# Agentic Sheet Music
+
+Automated music-theory and playability linters for LilyPond arrangements, built so AI agents (and human arrangers) can iterate on sheet music with fast, objective feedback.
+
+## Idea
+
+Arranging music with LLMs breaks down when the model writes notes it cannot hear: trumpets climbing past playable ceilings, muddy seconds in the bass, buried horn solos, or five players locked in block chords for 30 bars.
+
+This repo turns music-theory and orchestration rules into deterministic checks on top of LilyPond and `music21`. Each arrangement compiles to concert-pitch MIDI, gets sliced beat by beat, and is checked against ensemble-specific rules before a musician ever sees the PDF.
+
+## Documentation
+
+A visual, musician-friendly guide to every rule (in English and German) lives in [docs/index.html](docs/index.html) and is published via GitHub Pages:
+
+https://jodli.github.io/agentic-sheet-music/
+
+## Linters
+
+- **`linter/flex5_lint.py`**: Flex-5 brass quintet (`Trumpet 1`, `Trumpet 2`, `Horn`, `Trombone`, `Tuba`). Checks concert-pitch ranges (including `--flex-safe` swap ranges), brass endurance, slide-position traps, low-interval limits, voice leading, melody fidelity/handoffs, harmonic fullness, player workload balance, and accompaniment rhythmic independence.
+- **`linter/barbershop_lint.py`**: Barbershop quartet (`TTBB`). Checks BHS vocal ranges, close-harmony spacing, voice crossing, minor-second clashes, melodic leaps, and dominant 7th/9th chord ratio.
+- **`linter/common.py`**: Shared LilyPond compiler wrapper, vertical MIDI slicer, and genre-agnostic counterpoint rules.
+
+## Usage
+
+Requires Python 3.12+ (managed with `uv`) and [LilyPond](https://lilypond.org/).
+
+```bash
+uv sync
+
+# Flex-5 brass quintet (with swap-safe ranges and reference melody check)
+uv run python linter/flex5_lint.py -v --flex-safe --reference path/to/melody.ly path/to/quintet.ly
+
+# Barbershop TTBB quartet
+uv run python linter/barbershop_lint.py -v path/to/quartet.ly
+```
