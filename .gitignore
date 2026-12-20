@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 build/
+scores/
 *.pdf
 *.mid
 *.midi
